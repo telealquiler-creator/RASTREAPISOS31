@@ -382,7 +382,7 @@ export function Header({
       count: counts.savedFilters ?? 0,
       showZeroCount: true,
     },
-    ...(!isPartnerRestrictedRole
+    ...(!isPartnerRestrictedRole || isCaptadorRole
       ? [
           {
             label: 'Juego ¿QUÉ ME DIRÁ? (RAS)',

@@ -12,7 +12,251 @@ export const AGE_RANGE_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
   { id: '88_98', label: '88 años a 98 años máximo' },
 ];
 
-export type QueMeDiraQuestionKind = 'binary_prediction' | 'age_range';
+export const NOTARIA_TERM_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: '<1m', label: 'Menos de 1 mes' },
+  { id: '1-2m', label: '1 a 2 meses' },
+  { id: '2-3m', label: '2 a 3 meses' },
+  { id: '>3m', label: 'Más de 3 meses' },
+];
+
+export const CAPTOR_OBJECTION_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'no_agencias', label: '"No quiero agencias."' },
+  { id: 'ya_moviendo', label: '"Ya lo estoy moviendo yo / ya tengo gente."' },
+  { id: 'cuanto_cobrais', label: '"¿Cuánto cobráis vosotros?"' },
+  { id: 'precio_fijo', label: '"El precio es ese y no se toca."' },
+  { id: 'mandame_whatsapp', label: '"Mándame información por WhatsApp y lo veo."' },
+  { id: 'otra', label: 'Otra objeción distinta (anotarla en el cuaderno).' },
+];
+
+export type QueMeDiraQuestionKind =
+  | 'binary_prediction'
+  | 'age_range'
+  | 'notaria_term'
+  | 'captador_objection';
+
+export type QueMeDiraDifficulty = 'basica' | 'media' | 'alta';
+
+export const DIFFICULTY_META: Readonly<
+  Record<
+    QueMeDiraDifficulty,
+    { label: string; winMultiplier: number; lossMultiplier: number; badge: string; colorClass: string }
+  >
+> = {
+  basica: {
+    label: 'Básica',
+    winMultiplier: 1,
+    lossMultiplier: 1,
+    badge: '+1 / -1 RAS',
+    colorClass: 'bg-slate-100 text-slate-700 border-slate-200',
+  },
+  media: {
+    label: 'Media',
+    winMultiplier: 2,
+    lossMultiplier: 1,
+    badge: '+2 / -1 RAS',
+    colorClass: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  alta: {
+    label: 'Alta',
+    winMultiplier: 3,
+    lossMultiplier: 1,
+    badge: '+3 / -1 RAS',
+    colorClass: 'bg-rose-50 text-rose-800 border-rose-200',
+  },
+};
+
+export type ContradictoryRuleMode = 'allow' | 'block' | 'penalty';
+
+export type ContactChannel = 'whatsapp' | 'llamada' | 'portal_chat';
+
+export const CONTACT_CHANNELS: ReadonlyArray<{
+  id: ContactChannel;
+  label: string;
+  defaultHours: 24 | 48 | 72;
+}> = [
+  { id: 'whatsapp', label: 'WhatsApp', defaultHours: 24 },
+  { id: 'llamada', label: 'Llamada directa', defaultHours: 24 },
+  { id: 'portal_chat', label: 'Chat del portal (Idealista/Fotocasa)', defaultHours: 48 },
+];
+
+export function getRecommendedDeadlineHoursForChannel(
+  channel?: ContactChannel
+): 24 | 48 | 72 {
+  const found = CONTACT_CHANNELS.find((c) => c.id === channel);
+  return found?.defaultHours ?? 48;
+}
+
+export type CommercialOutcome =
+  | 'sin_respuesta'
+  | 'conversacion_abierta'
+  | 'visita_captacion';
+
+export const COMMERCIAL_OUTCOMES: ReadonlyArray<{
+  id: CommercialOutcome;
+  label: string;
+  shortLabel: string;
+  badgeClass: string;
+}> = [
+  {
+    id: 'sin_respuesta',
+    label: 'Sin respuesta / Rechazo seco',
+    shortLabel: 'Sin respuesta',
+    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
+  },
+  {
+    id: 'conversacion_abierta',
+    label: 'Conversación abierta / Seguimiento',
+    shortLabel: 'Conversación',
+    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+  },
+  {
+    id: 'visita_captacion',
+    label: 'Visita agendada / Captación conseguida',
+    shortLabel: 'Visita / Captación',
+    badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  },
+];
+
+export interface SurpriseEventCard {
+  id: string;
+  label: string;
+  description: string;
+}
+
+export const SURPRISE_EVENT_CARDS: ReadonlyArray<SurpriseEventCard> = [
+  {
+    id: 'fantasma',
+    label: 'El Fantasma',
+    description: 'Doble check azul y no responde dentro del plazo límite.',
+  },
+  {
+    id: 'intermediario_oculto',
+    label: 'El Intermediario Oculto',
+    description: 'Dice «lo lleva mi cuñado / amigo agente».',
+  },
+  {
+    id: 'cambio_titular',
+    label: 'Cambio de Titular',
+    description: 'Contesta madre, hijo o pareja y tiene que consultar.',
+  },
+  {
+    id: 'oferta_mesa',
+    label: 'Oferta en la mesa',
+    description: '«Hoy tengo tres visitas» o «ya tengo una señal».',
+  },
+  {
+    id: 'contraataque',
+    label: 'Contraataque',
+    description: '«¿Tú cuánto me das?» o «¿qué me cobras?».',
+  },
+  {
+    id: 'cambio_opinion',
+    label: 'Cambio de opinión',
+    description: 'Cambia su criterio sobre mascotas/fianza a mitad de charla.',
+  },
+  {
+    id: 'cuelga_agencia',
+    label: 'Cuelga tras oír agencia',
+    description: 'Corta la llamada o conversación al mencionar inmobiliaria.',
+  },
+];
+
+export interface QueMeDiraGameOptions {
+  useDifficultyOdds: boolean;
+  allowAllInStar: boolean;
+  contradictoryRule: ContradictoryRuleMode;
+  enableStreakAndRanks: boolean;
+  enableDuelMode: boolean;
+  silenceDeadlineHours: 24 | 48 | 72;
+  enablePhraseSimilarityHint: boolean;
+  enableSurpriseEvents: boolean;
+  enableConditionalBlocks: boolean;
+  enableRadiografiaMode: boolean;
+  enablePostPartidaNote: boolean;
+  weeklyChallengeGoal?: string;
+}
+
+export const DEFAULT_GAME_OPTIONS: QueMeDiraGameOptions = {
+  useDifficultyOdds: false,
+  allowAllInStar: false,
+  contradictoryRule: 'allow',
+  enableStreakAndRanks: false,
+  enableDuelMode: false,
+  silenceDeadlineHours: 48,
+  enablePhraseSimilarityHint: true,
+  enableSurpriseEvents: false,
+  enableConditionalBlocks: true,
+  enableRadiografiaMode: false,
+  enablePostPartidaNote: true,
+  weeklyChallengeGoal: 'Café o comida del equipo',
+};
+
+export const PRO_GAME_OPTIONS: QueMeDiraGameOptions = {
+  useDifficultyOdds: true,
+  allowAllInStar: true,
+  contradictoryRule: 'block',
+  enableStreakAndRanks: true,
+  enableDuelMode: true,
+  silenceDeadlineHours: 48,
+  enablePhraseSimilarityHint: true,
+  enableSurpriseEvents: true,
+  enableConditionalBlocks: true,
+  enableRadiografiaMode: true,
+  enablePostPartidaNote: true,
+  weeklyChallengeGoal: 'Café o comida del equipo',
+};
+
+export function sanitizeGameOptions(raw?: Partial<QueMeDiraGameOptions> | null): QueMeDiraGameOptions {
+  if (!raw || typeof raw !== 'object') return { ...DEFAULT_GAME_OPTIONS };
+  const rule: ContradictoryRuleMode =
+    raw.contradictoryRule === 'block' || raw.contradictoryRule === 'penalty' || raw.contradictoryRule === 'allow'
+      ? raw.contradictoryRule
+      : DEFAULT_GAME_OPTIONS.contradictoryRule;
+  const deadline: 24 | 48 | 72 =
+    raw.silenceDeadlineHours === 24 || raw.silenceDeadlineHours === 48 || raw.silenceDeadlineHours === 72
+      ? raw.silenceDeadlineHours
+      : DEFAULT_GAME_OPTIONS.silenceDeadlineHours;
+  return {
+    useDifficultyOdds: Boolean(raw.useDifficultyOdds),
+    allowAllInStar: Boolean(raw.allowAllInStar),
+    contradictoryRule: rule,
+    enableStreakAndRanks: Boolean(raw.enableStreakAndRanks),
+    enableDuelMode: Boolean(raw.enableDuelMode),
+    silenceDeadlineHours: deadline,
+    enablePhraseSimilarityHint:
+      typeof raw.enablePhraseSimilarityHint === 'boolean'
+        ? raw.enablePhraseSimilarityHint
+        : DEFAULT_GAME_OPTIONS.enablePhraseSimilarityHint,
+    enableSurpriseEvents: Boolean(raw.enableSurpriseEvents),
+    enableConditionalBlocks:
+      typeof raw.enableConditionalBlocks === 'boolean'
+        ? raw.enableConditionalBlocks
+        : DEFAULT_GAME_OPTIONS.enableConditionalBlocks,
+    enableRadiografiaMode: Boolean(raw.enableRadiografiaMode),
+    enablePostPartidaNote:
+      typeof raw.enablePostPartidaNote === 'boolean'
+        ? raw.enablePostPartidaNote
+        : DEFAULT_GAME_OPTIONS.enablePostPartidaNote,
+    weeklyChallengeGoal:
+      typeof raw.weeklyChallengeGoal === 'string' && raw.weeklyChallengeGoal.trim()
+        ? raw.weeklyChallengeGoal.trim().slice(0, 80)
+        : DEFAULT_GAME_OPTIONS.weeklyChallengeGoal,
+  };
+}
+
+export interface RankMeta {
+  id: string;
+  label: string;
+  minRas: number;
+  maxRas: number | null;
+}
+
+export const QUE_ME_DIRA_RANKS: ReadonlyArray<RankMeta> = [
+  { id: 'novato', label: 'Novato', minRas: 0, maxRas: 15 },
+  { id: 'ojeador', label: 'Ojeador', minRas: 16, maxRas: 40 },
+  { id: 'captador_pro', label: 'Captador Pro', minRas: 41, maxRas: 80 },
+  { id: 'francotirador', label: 'Francotirador Inmobiliario', minRas: 81, maxRas: null },
+];
 
 export type QueMeDiraPropertyCategory =
   | 'habitacion'
@@ -24,7 +268,8 @@ export type QueMeDiraPropertyCategory =
   | 'nave'
   | 'trastero'
   | 'terreno'
-  | 'edificio';
+  | 'edificio'
+  | 'captador';
 
 export interface QueMeDiraCategoryMeta {
   id: QueMeDiraPropertyCategory;
@@ -134,6 +379,14 @@ export const QUE_ME_DIRA_CATEGORIES: ReadonlyArray<QueMeDiraCategoryMeta> = [
     operationLabel: 'Alquiler / Venta',
     subTypes: ['Edificio'],
   },
+  {
+    id: 'captador',
+    label: 'Captación (Rol Captador)',
+    shortLabel: 'Captación',
+    description: 'Preguntas reales para agentes captadores: choque inicial, urgencia/motivación, precio, visita, encargo y objeción estrella.',
+    operationLabel: 'Alquiler / Venta',
+    subTypes: ['Captación'],
+  },
 ];
 
 export const QUE_ME_DIRA_CATEGORY_MAP: Readonly<Record<QueMeDiraPropertyCategory, QueMeDiraCategoryMeta>> =
@@ -148,11 +401,228 @@ export interface QueMeDiraQuestion {
   text: string;
   kind: QueMeDiraQuestionKind;
   defaultStake: number;
+  difficulty?: QueMeDiraDifficulty;
+  oppositeGroup?: string;
+  isOpenPhrase?: boolean;
+  hint?: string;
   propertyCategories?: ReadonlyArray<QueMeDiraPropertyCategory>;
   subTypes?: ReadonlyArray<string>;
   isCustom?: boolean;
   createdBy?: string;
   createdAt?: string;
+}
+
+export function inferQuestionDifficulty(q: QueMeDiraQuestion): QueMeDiraDifficulty {
+  if (q.difficulty) return q.difficulty;
+  if (
+    q.kind === 'age_range' ||
+    q.kind === 'notaria_term' ||
+    q.kind === 'captador_objection'
+  ) {
+    return 'alta';
+  }
+  const t = q.text.toLowerCase();
+  if (
+    t.includes('quién eres') ||
+    t.includes('particular tú también') ||
+    t.includes('de qué empresa') ||
+    t.includes('plazo') && t.includes('notar') ||
+    t.includes('arras altas') ||
+    t.includes('> 10%')
+  ) {
+    return 'alta';
+  }
+  if (
+    t.includes('responde') ||
+    t.includes('particular') ||
+    t.includes('agencia') ||
+    t.includes('míralas en el anuncio') ||
+    t.includes('te las paso')
+  ) {
+    return 'basica';
+  }
+  return 'media';
+}
+
+export function isQuestionOpenPhrase(q: QueMeDiraQuestion): boolean {
+  if (typeof q.isOpenPhrase === 'boolean') return q.isOpenPhrase;
+  const t = q.text.toLowerCase();
+  return (
+    t.includes('algo parecido a') ||
+    t.includes('quién eres') ||
+    t.includes('míralas en el anuncio') ||
+    t.includes('te las paso')
+  );
+}
+
+const OPPOSITE_GROUP_PATTERNS: ReadonlyArray<{
+  group: string;
+  label: string;
+  match: (id: string, text: string) => boolean;
+}> = [
+  {
+    group: 'capt_choque',
+    label: 'Primer choque (responde vs corta)',
+    match: (id) => id === 'qmd_cap_responde_si' || id === 'qmd_cap_corta_no',
+  },
+  {
+    group: 'responde',
+    label: 'SÍ/NO responde',
+    match: (id, t) => id.endsWith('_responde_si') || id.endsWith('_responde_no') || /el propietario (sí|no) me responde/.test(t),
+  },
+  {
+    group: 'visitar_particular',
+    label: 'Particular / Agencia',
+    match: (id) => id.endsWith('_visitar_particular_si') || id.endsWith('_visitar_particular_no'),
+  },
+  {
+    group: 'fotos',
+    label: 'Fotos (anuncio vs enviar)',
+    match: (id) => id.includes('fotos_mirar_anuncio') || id.includes('fotos_te_las_paso'),
+  },
+  {
+    group: 'fianza',
+    label: '1 vs 2 meses fianza',
+    match: (id) => id.includes('fianza_1_mes') || id.includes('fianza_2_meses'),
+  },
+  {
+    group: 'empadronamiento',
+    label: 'Empadronamiento SÍ/NO',
+    match: (id) => id.includes('empadronamiento_si') || id.includes('empadronamiento_no'),
+  },
+  {
+    group: 'duracion',
+    label: 'Temporada vs Larga estancia',
+    match: (id) =>
+      id.includes('contrato_corta_duracion') ||
+      id.includes('contrato_min_1_ano') ||
+      id.includes('contrato_temporada') ||
+      id.includes('contrato_habitual'),
+  },
+  {
+    group: 'doc_visita',
+    label: 'Doc. antes de visita SÍ/NO',
+    match: (id) => id.includes('doc_antes_visita_si') || id.includes('doc_antes_visita_no'),
+  },
+  {
+    group: 'parejas',
+    label: 'Parejas SÍ/NO',
+    match: (id) => id.includes('parejas_si') || id.includes('parejas_no'),
+  },
+  {
+    group: 'hijos',
+    label: 'Hijos/familias SÍ/NO',
+    match: (id) => id.includes('hijos_si') || id.includes('hijos_no'),
+  },
+  {
+    group: 'estudiantes',
+    label: 'Estudiantes SÍ/NO',
+    match: (id) => id.includes('solo_estudiantes') || id.includes('no_estudiantes'),
+  },
+  {
+    group: 'compartir',
+    label: 'Compartir piso SÍ/NO',
+    match: (id) => id.includes('compartir_si') || id.includes('compartir_no'),
+  },
+  {
+    group: 'fumadores',
+    label: 'Fumadores SÍ/NO',
+    match: (id) => id.includes('fumadores_si') || id.includes('fumadores_no'),
+  },
+  {
+    group: 'mascotas',
+    label: 'Mascotas SÍ/NO',
+    match: (id) => id.includes('mascotas_si') || id.includes('mascotas_no'),
+  },
+  {
+    group: 'genero',
+    label: 'Solo chicos / Solo chicas',
+    match: (id) => id.includes('solo_chicos') || id.includes('solo_chicas'),
+  },
+  {
+    group: 'negociable',
+    label: 'Precio negociable SÍ/NO',
+    match: (id) => id === 'qmd_ven_precio_negociable' || id === 'qmd_ven_no_negociable',
+  },
+  {
+    group: 'hipoteca',
+    label: 'Hipoteca vs Solo contado',
+    match: (id) => id === 'qmd_ven_acepta_hipoteca' || id === 'qmd_ven_solo_contado',
+  },
+  {
+    group: 'prisa',
+    label: 'Prisa por vender SÍ/NO',
+    match: (id) => id === 'qmd_ven_tiene_prisa' || id === 'qmd_ven_no_tiene_prisa',
+  },
+  {
+    group: 'reforma',
+    label: 'Necesita reforma SÍ/NO',
+    match: (id) => id === 'qmd_ven_necesita_reforma' || id === 'qmd_ven_no_necesita_reforma',
+  },
+  {
+    group: 'agencias_venta',
+    label: 'Escucha agencias SÍ/NO',
+    match: (id) => id === 'qmd_ven_escucha_agencias' || id === 'qmd_ven_no_quiere_agencias',
+  },
+  {
+    group: 'capt_prisa',
+    label: 'Urgencia vs Sin prisa',
+    match: (id) => id === 'qmd_cap_urgencia_si' || id === 'qmd_cap_sin_prisa',
+  },
+  {
+    group: 'capt_precio',
+    label: 'Precio ajustable vs Inamovible',
+    match: (id) => id === 'qmd_cap_precio_ajustable' || id === 'qmd_cap_precio_inamovible',
+  },
+  {
+    group: 'capt_visita',
+    label: 'Acepta visita SÍ/NO',
+    match: (id) => id === 'qmd_cap_visita_si' || id === 'qmd_cap_visita_no',
+  },
+  {
+    group: 'capt_encargo',
+    label: 'Sin exclusividad vs Encargo claro',
+    match: (id) => id === 'qmd_cap_sin_exclusividad' || id === 'qmd_cap_encargo_claro',
+  },
+  {
+    group: 'capt_agencias',
+    label: 'No quiere agencias vs Abierto a colaborar',
+    match: (id) => id === 'qmd_cap_no_agencias' || id === 'qmd_cap_abierto_colaborar',
+  },
+];
+
+export function inferQuestionOppositeGroup(q: QueMeDiraQuestion): { group: string; label: string } | null {
+  if (q.oppositeGroup) return { group: q.oppositeGroup, label: q.oppositeGroup };
+  const t = q.text.toLowerCase();
+  for (const p of OPPOSITE_GROUP_PATTERNS) {
+    if (p.match(q.id, t)) return { group: p.group, label: p.label };
+  }
+  return null;
+}
+
+export function findContradictorySelections(
+  selections: Record<string, QuestionBetSelection>,
+  questions: ReadonlyArray<QueMeDiraQuestion>
+): Array<{ group: string; label: string; questionIds: string[] }> {
+  const byGroup = new Map<string, { label: string; questionIds: string[] }>();
+  for (const q of questions) {
+    const sel = selections[q.id];
+    if (!sel || !sel.enabled) continue;
+    // Only flag contradictions when both opposing statements are bet as "SÍ" (occurring simultaneously)
+    if (q.kind === 'binary_prediction' && sel.prediction === 'no') continue;
+    const grp = inferQuestionOppositeGroup(q);
+    if (!grp) continue;
+    const entry = byGroup.get(grp.group) ?? { label: grp.label, questionIds: [] };
+    entry.questionIds.push(q.id);
+    byGroup.set(grp.group, entry);
+  }
+  const conflicts: Array<{ group: string; label: string; questionIds: string[] }> = [];
+  for (const [group, entry] of byGroup.entries()) {
+    if (entry.questionIds.length >= 2) {
+      conflicts.push({ group, label: entry.label, questionIds: entry.questionIds });
+    }
+  }
+  return conflicts;
 }
 
 /**
@@ -870,6 +1340,58 @@ export const VENTA_INMUEBLE_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
     text: 'El propietario SÍ está dispuesto a negociar o rebajar el precio.',
     kind: 'binary_prediction',
     defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'negociable',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_no_negociable',
+    category: '2. Precio, negociación y condiciones de venta',
+    text: 'El precio NO es negociable (se mantiene firme).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'negociable',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_tiene_prisa',
+    category: '2. Precio, negociación y condiciones de venta',
+    text: 'El propietario SÍ tiene prisa por vender.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'prisa',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_no_tiene_prisa',
+    category: '2. Precio, negociación y condiciones de venta',
+    text: 'El propietario NO tiene prisa por vender (puede esperar).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'prisa',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_escucha_agencias',
+    category: '1. Respuesta y filtro inicial',
+    text: 'SÍ escucha propuestas de agencias inmobiliarias.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'agencias_venta',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_no_quiere_agencias',
+    category: '1. Respuesta y filtro inicial',
+    text: 'NO quiere saber nada de agencias inmobiliarias.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    oppositeGroup: 'agencias_venta',
     propertyCategories: ['vivienda_venta'],
   },
   {
@@ -891,9 +1413,19 @@ export const VENTA_INMUEBLE_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
   {
     id: 'qmd_ven_arras',
     category: '2. Precio, negociación y condiciones de venta',
-    text: 'Acepta contrato de arras penitenciales con plazo razonable.',
+    text: 'Acepta contrato de arras penitenciales con plazo razonable (≤ 10%).',
     kind: 'binary_prediction',
     defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_arras_altas',
+    category: '2. Precio, negociación y condiciones de venta',
+    text: 'Solicita arras altas (> 10% del precio de venta).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'alta',
     propertyCategories: ['vivienda_venta'],
   },
   {
@@ -918,6 +1450,27 @@ export const VENTA_INMUEBLE_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
     text: 'SÍ acepta esperar a que el comprador tramite hipoteca bancaria.',
     kind: 'binary_prediction',
     defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'hipoteca',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_solo_contado',
+    category: '3. Documentación y financiación',
+    text: 'NO acepta hipoteca (solo comprador al contado).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'alta',
+    oppositeGroup: 'hipoteca',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_filtra_solvencia',
+    category: '3. Documentación y financiación',
+    text: 'Filtra solvencia o hipoteca preaprobada antes de dar cita de visita.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
     propertyCategories: ['vivienda_venta'],
   },
   {
@@ -945,6 +1498,26 @@ export const VENTA_INMUEBLE_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
     propertyCategories: ['vivienda_venta'],
   },
   {
+    id: 'qmd_ven_necesita_reforma',
+    category: '4. Estado y entrega',
+    text: 'El inmueble SÍ necesita reforma integral o importante.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'reforma',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_no_necesita_reforma',
+    category: '4. Estado y entrega',
+    text: 'El inmueble NO necesita reforma (listo para entrar a vivir).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    oppositeGroup: 'reforma',
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
     id: 'qmd_ven_amueblado',
     category: '4. Estado y entrega',
     text: 'Se entrega amueblado tal y como está en las fotos.',
@@ -958,6 +1531,15 @@ export const VENTA_INMUEBLE_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
     text: 'La entrega de llaves es inmediata tras firmar escritura.',
     kind: 'binary_prediction',
     defaultStake: 1,
+    propertyCategories: ['vivienda_venta'],
+  },
+  {
+    id: 'qmd_ven_plazo_notaria',
+    category: '4. Estado y entrega',
+    text: 'Plazo exacto para firmar en notaría:',
+    kind: 'notaria_term',
+    defaultStake: 1,
+    difficulty: 'alta',
     propertyCategories: ['vivienda_venta'],
   },
 ];
@@ -1844,6 +2426,252 @@ export const EDIFICIO_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
   },
 ];
 
+export const CAPTADOR_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
+  // 1. Primer choque y reacción al saber que eres agente (6)
+  {
+    id: 'qmd_cap_responde_si',
+    category: '1. Primer choque y reacción al saber que eres agente',
+    text: 'El propietario SÍ me responde y NO me cuelga ni bloquea de entrada.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_corta_no',
+    category: '1. Primer choque y reacción al saber que eres agente',
+    text: 'El propietario NO me responde o corta en seco al notar que soy agente.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_ya_inmobiliarias',
+    category: '1. Primer choque y reacción al saber que eres agente',
+    text: 'Responde algo parecido a: "Ya tengo inmobiliarias / ya me llaman muchas agencias".',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    isOpenPhrase: true,
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_por_mi_cuenta',
+    category: '1. Primer choque y reacción al saber que eres agente',
+    text: 'Responde algo parecido a: "Yo lo quiero llevar por mi cuenta / no quiero intermediarios".',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    isOpenPhrase: true,
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_que_me_ofreces',
+    category: '1. Primer choque y reacción al saber que eres agente',
+    text: 'Responde algo parecido a: "¿Y tú qué me ofreces / cuánto me cobras o qué gano yo?".',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    isOpenPhrase: true,
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_admite_tiempo',
+    category: '1. Primer choque y reacción al saber que eres agente',
+    text: 'Admite que lleva tiempo sin cerrarlo o que le cuesta encontrar buen inquilino / comprador.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  // 2. Situación actual y motivación del propietario (4)
+  {
+    id: 'qmd_cap_urgencia_si',
+    category: '2. Situación actual y motivación del propietario',
+    text: 'El propietario SÍ tiene una urgencia o motivo claro (vivienda vacía que le cuesta dinero, cambio de ciudad, herencia, falta de tiempo, gestión pesada).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_sin_prisa',
+    category: '2. Situación actual y motivación del propietario',
+    text: 'El propietario NO tiene prisa ni presión real (dice que está tranquilo o probando a ver qué sale).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_cansado_visitas',
+    category: '2. Situación actual y motivación del propietario',
+    text: 'El propietario SÍ está cansado de visitas inútiles, curiosos o gente sin filtro.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_mala_experiencia',
+    category: '2. Situación actual y motivación del propietario',
+    text: 'El propietario SÍ ha tenido alguna mala experiencia previa (inquilinos morosos/problemáticos, malos tratos, o promesas vacías de otras agencias).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'alta',
+    propertyCategories: ['captador'],
+  },
+  // 3. Precio, condiciones y expectativas (5)
+  {
+    id: 'qmd_cap_precio_fuera',
+    category: '3. Precio, condiciones y expectativas',
+    text: 'El propietario SÍ tiene el precio fuera de mercado (pidiendo por encima de lo que se cierra en la zona).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_precio_ajustable',
+    category: '3. Precio, condiciones y expectativas',
+    text: 'El propietario SÍ está abierto a revisar o ajustar el precio si le demuestras datos reales de mercado.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'alta',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_precio_inamovible',
+    category: '3. Precio, condiciones y expectativas',
+    text: 'El propietario NO mueve ni un euro su precio inicial pase lo que pase.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_prioriza_seguridad',
+    category: '3. Precio, condiciones y expectativas',
+    text: 'En alquiler, el propietario SÍ prioriza seguridad y filtro del inquilino (solvencia, contrato estable, garantías) por encima de sacar unos euros más.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_claro_escritura',
+    category: '3. Precio, condiciones y expectativas',
+    text: 'En venta, el propietario SÍ tiene claro cómo quiere cobrar/escriturar (plazos, arras o hipoteca) o NO lo tiene nada claro.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  // 4. Apertura a la visita, encargo y colaboración (5)
+  {
+    id: 'qmd_cap_visita_si',
+    category: '4. Apertura a la visita, encargo y colaboración',
+    text: 'El propietario SÍ acepta hacer una visita para que conozca el piso y nos veamos.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'alta',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_visita_no',
+    category: '4. Apertura a la visita, encargo y colaboración',
+    text: 'El propietario NO acepta visita en el primer contacto (dice que primero le mande información o que ya verá).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_abierto_colaborar',
+    category: '4. Apertura a la visita, encargo y colaboración',
+    text: 'El propietario SÍ está abierto a colaborar o darnos una oportunidad si le encaja el planteamiento.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_no_agencias',
+    category: '4. Apertura a la visita, encargo y colaboración',
+    text: 'El propietario NO quiere trabajar con ninguna agencia bajo ningún concepto (ni siquiera sin exclusividad).',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_sin_exclusividad',
+    category: '4. Apertura a la visita, encargo y colaboración',
+    text: 'El propietario NO quiere firmar exclusividad, pero SÍ podría aceptar visita o colaboración sin ataduras.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'basica',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_encargo_claro',
+    category: '4. Apertura a la visita, encargo y colaboración',
+    text: 'El propietario SÍ acepta trabajar con encargo o acuerdo claro si ve seriedad y filtro.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'alta',
+    propertyCategories: ['captador'],
+  },
+  // 5. Objeción estrella de la llamada/mensaje (1)
+  {
+    id: 'qmd_cap_objecion_estrella',
+    category: '5. Objeción estrella de la llamada/mensaje',
+    text: 'La primera objeción o frase clave que suelta el propietario es:',
+    kind: 'captador_objection',
+    defaultStake: 1,
+    difficulty: 'alta',
+    propertyCategories: ['captador'],
+  },
+  // 6. Gancho / puerta de entrada que funciona (4)
+  {
+    id: 'qmd_cap_gancho_filtro',
+    category: '6. Gancho / puerta de entrada que funciona',
+    text: 'El gancho que mejor abre puerta es ofrecer filtro previo de solvencia/inquilinos.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_gancho_valoracion',
+    category: '6. Gancho / puerta de entrada que funciona',
+    text: 'El gancho que mejor abre puerta es ofrecer valoración o comparativa real de zona.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_gancho_foto',
+    category: '6. Gancho / puerta de entrada que funciona',
+    text: 'El gancho que mejor abre puerta es ofrecer fotografía o presentación cuidada del anuncio.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'alta',
+    propertyCategories: ['captador'],
+  },
+  {
+    id: 'qmd_cap_gancho_cero_molestias',
+    category: '6. Gancho / puerta de entrada que funciona',
+    text: 'El gancho que mejor abre puerta es garantizar cero molestias y visitas previamente filtradas.',
+    kind: 'binary_prediction',
+    defaultStake: 1,
+    difficulty: 'media',
+    propertyCategories: ['captador'],
+  },
+];
+
 export const ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS: ReadonlyArray<QueMeDiraQuestion> = [
   ...DEFAULT_QUE_ME_DIRA_QUESTIONS,
   ...VIVIENDA_ALQUILER_QUESTIONS,
@@ -1855,15 +2683,25 @@ export const ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS: ReadonlyArray<QueMeDiraQuestion>
   ...TRASTERO_QUESTIONS,
   ...TERRENO_QUESTIONS,
   ...EDIFICIO_QUESTIONS,
+  ...CAPTADOR_QUESTIONS,
 ];
 
 export type BinaryChoice = 'si' | 'no';
+export type ResolutionOutcome = 'si' | 'no' | 'nula';
 
 export interface QuestionBetSelection {
   enabled: boolean;
   stake: number; // Integer >= 1 RAS when enabled
   prediction?: BinaryChoice; // For binary_prediction
   ageRanges?: string[]; // For age_range multi-check
+  notariaTerms?: string[]; // For notaria_term multi-check
+  objections?: string[]; // For captador_objection multi-check
+  isStar?: boolean; // All-In / Farol (x2 win / -2x loss)
+}
+
+export interface RadiografiaClues {
+  clues: string[];
+  notes?: string;
 }
 
 export interface SavedBetTemplate {
@@ -1877,11 +2715,17 @@ export interface SavedBetTemplate {
 export interface ResolvedQuestionResult {
   questionId: string;
   staked: number;
-  actualBinary?: BinaryChoice;
+  difficulty?: QueMeDiraDifficulty;
+  isStar?: boolean;
+  actualBinary?: ResolutionOutcome;
   actualAgeRange?: string;
+  actualNotariaTerm?: string;
+  actualObjection?: string;
+  actualObjectionNote?: string;
+  outcome?: 'won' | 'lost' | 'nula';
   won: boolean;
-  payout: number; // 2 * staked on win, 0 on loss
-  net: number; // +staked on win, -staked on loss
+  payout: number;
+  net: number;
 }
 
 export interface ListingBetRecord {
@@ -1889,6 +2733,7 @@ export interface ListingBetRecord {
   listingRef: string;
   listingTitle: string;
   listingCity: string;
+  listingNeighborhood?: string;
   propertyCategory?: QueMeDiraPropertyCategory;
   propertySubType?: string;
   operation?: string;
@@ -1896,12 +2741,28 @@ export interface ListingBetRecord {
   locked: true; // Bets cannot be modified once placed
   selections: Record<string, QuestionBetSelection>;
   totalStaked: number;
+  contradictoryPenalty?: number;
+  starQuestionId?: string;
+  radiografia?: RadiografiaClues;
+  channel?: ContactChannel;
+  silenceDeadlineHours?: 24 | 48 | 72;
+  isBlindDuel?: boolean;
+  duelOpponentName?: string;
+  streakMultiplierApplied?: number;
+  optionsSnapshot?: Partial<QueMeDiraGameOptions>;
   resolvedAt?: string;
   results?: Record<string, ResolvedQuestionResult>;
   totalPayout?: number;
   netDelta?: number;
   hitsCount?: number;
+  nulasCount?: number;
   totalBetsCount?: number;
+  commercialOutcome?: CommercialOutcome;
+  seenNoReply?: boolean;
+  surpriseEvents?: string[];
+  duelWon?: boolean;
+  duelBonus?: number;
+  postPartidaNote?: string;
 }
 
 export interface QueMeDiraUserState {
@@ -1912,6 +2773,7 @@ export interface QueMeDiraUserState {
   >;
   savedTemplates: SavedBetTemplate[];
   betsByListingId: Record<string, ListingBetRecord>;
+  gameOptions?: QueMeDiraGameOptions;
 }
 
 export interface RasPoolSummary {
@@ -1945,7 +2807,10 @@ export function loadMasterCustomQuestions(): QueMeDiraQuestion[] {
         typeof q.id === 'string' &&
         typeof q.text === 'string' &&
         typeof q.category === 'string' &&
-        (q.kind === 'binary_prediction' || q.kind === 'age_range')
+        (q.kind === 'binary_prediction' ||
+          q.kind === 'age_range' ||
+          q.kind === 'notaria_term' ||
+          q.kind === 'captador_objection')
     );
   } catch {
     return [];
@@ -2009,6 +2874,7 @@ export function createEmptyQueMeDiraState(): QueMeDiraUserState {
     defaultTemplatesByCategory: {},
     savedTemplates: [],
     betsByListingId: {},
+    gameOptions: { ...DEFAULT_GAME_OPTIONS },
   };
 }
 
@@ -2036,6 +2902,7 @@ export function loadUserQueMeDiraState(userId: string): QueMeDiraUserState {
         parsed.betsByListingId && typeof parsed.betsByListingId === 'object'
           ? parsed.betsByListingId
           : {},
+      gameOptions: sanitizeGameOptions(parsed.gameOptions),
     };
   } catch {
     return createEmptyQueMeDiraState();
@@ -2138,19 +3005,22 @@ export function computeRasSummary(params: {
   let totalStakedPending = 0;
   let totalStakedResolved = 0;
   let totalPayoutResolved = 0;
+  let netFromResolved = 0;
 
   for (const bet of Object.values(params.state.betsByListingId)) {
     if (bet.resolvedAt) {
       totalStakedResolved += bet.totalStaked;
       totalPayoutResolved += bet.totalPayout ?? 0;
+      netFromResolved +=
+        typeof bet.netDelta === 'number'
+          ? bet.netDelta
+          : (bet.totalPayout ?? 0) - bet.totalStaked;
     } else {
       totalStakedPending += bet.totalStaked;
     }
   }
 
-  const netFromResolved = totalPayoutResolved - totalStakedResolved;
-  const availableRas =
-    pool.assignedTotal - totalStakedPending - totalStakedResolved + totalPayoutResolved;
+  const availableRas = pool.assignedTotal - totalStakedPending + netFromResolved;
 
   return {
     planLabel: pool.planLabel,
@@ -2162,6 +3032,377 @@ export function computeRasSummary(params: {
     totalPayoutResolved,
     netFromResolved,
     availableRas,
+  };
+}
+
+export interface PlayerRankAndStreak {
+  score: number;
+  rank: RankMeta;
+  nextRank: RankMeta | null;
+  consecutivePositiveWins: number;
+  streakBonusReady: boolean;
+}
+
+export function computePlayerRankAndStreak(
+  state: QueMeDiraUserState,
+  netFromResolved?: number
+): PlayerRankAndStreak {
+  const resolvedBets = Object.values(state.betsByListingId)
+    .filter((b) => Boolean(b.resolvedAt))
+    .sort((a, b) => (a.resolvedAt || '').localeCompare(b.resolvedAt || ''));
+
+  const score =
+    typeof netFromResolved === 'number'
+      ? Math.max(0, netFromResolved)
+      : Math.max(
+          0,
+          resolvedBets.reduce((acc, b) => acc + (b.netDelta ?? 0), 0)
+        );
+
+  let rank: RankMeta = QUE_ME_DIRA_RANKS[0];
+  let nextRank: RankMeta | null = null;
+  for (let i = 0; i < QUE_ME_DIRA_RANKS.length; i++) {
+    const r = QUE_ME_DIRA_RANKS[i];
+    if (score >= r.minRas && (r.maxRas === null || score <= r.maxRas)) {
+      rank = r;
+      nextRank = QUE_ME_DIRA_RANKS[i + 1] ?? null;
+      break;
+    }
+  }
+
+  let consecutivePositiveWins = 0;
+  for (let i = resolvedBets.length - 1; i >= 0; i--) {
+    if ((resolvedBets[i].netDelta ?? 0) > 0) {
+      consecutivePositiveWins += 1;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    score,
+    rank,
+    nextRank,
+    consecutivePositiveWins,
+    streakBonusReady: consecutivePositiveWins >= 3,
+  };
+}
+
+export interface ConditionalListingHint {
+  label: string;
+  hint: string;
+  tone: 'amber' | 'sky' | 'emerald';
+}
+
+export function getConditionalListingHints(listing: {
+  daysAgo?: number;
+  price?: number;
+  previousPrice?: number;
+  propertyCategory?: QueMeDiraPropertyCategory;
+}): ConditionalListingHint[] {
+  const hints: ConditionalListingHint[] = [];
+  if (
+    typeof listing.previousPrice === 'number' &&
+    typeof listing.price === 'number' &&
+    listing.previousPrice > listing.price
+  ) {
+    const diff = listing.previousPrice - listing.price;
+    hints.push({
+      label: `Bajada de precio (-${diff.toLocaleString('es-ES')} €)`,
+      hint: 'Mayor probabilidad de prisa o disposición a negociar.',
+      tone: 'emerald',
+    });
+  }
+  if (typeof listing.daysAgo === 'number' && listing.daysAgo >= 30) {
+    hints.push({
+      label: `${listing.daysAgo} días publicado`,
+      hint: 'Anuncio maduro: sube la probabilidad de negociación o escucha a agencias.',
+      tone: 'amber',
+    });
+  }
+  if (listing.propertyCategory === 'vivienda') {
+    hints.push({
+      label: 'Bloque Alquiler Vivienda',
+      hint: 'Activas fianza, empadronamiento, duración, solvencia y mascotas/familias.',
+      tone: 'sky',
+    });
+  } else if (listing.propertyCategory === 'vivienda_venta') {
+    hints.push({
+      label: 'Bloque Compraventa',
+      hint: 'Activas negociación, hipoteca vs. contado, arras, cargas y plazo de notaría.',
+      tone: 'sky',
+    });
+  }
+  return hints;
+}
+
+export interface AnalyticsBucket {
+  key: string;
+  label: string;
+  betsCount: number;
+  hits: number;
+  totalQuestions: number;
+  nulas: number;
+  hitRate: number;
+  netRas: number;
+}
+
+export interface QueMeDiraAnalytics {
+  totalBetsPlaced: number;
+  totalBetsResolved: number;
+  totalHits: number;
+  totalQuestionsEvaluated: number;
+  totalNulas: number;
+  globalHitRate: number;
+  averageRasPerBet: number;
+  bestChannel: AnalyticsBucket | null;
+  timeWastersCount: number;
+  byCategory: AnalyticsBucket[];
+  byZone: AnalyticsBucket[];
+  byChannel: AnalyticsBucket[];
+  byCommercialOutcome: AnalyticsBucket[];
+  surpriseEventCounts: Array<{ id: string; label: string; count: number }>;
+  postPartidaNotes: Array<{
+    listingId: string;
+    listingRef: string;
+    listingTitle: string;
+    note: string;
+    netDelta: number;
+    resolvedAt: string;
+  }>;
+}
+
+export interface BetRiskRewardEstimate {
+  activeCount: number;
+  totalStaked: number;
+  maxPossibleWin: number;
+  maxPossibleLoss: number;
+}
+
+export function estimateBetRiskAndReward(params: {
+  selections: Record<string, QuestionBetSelection>;
+  questions: ReadonlyArray<QueMeDiraQuestion>;
+  gameOptions?: Partial<QueMeDiraGameOptions>;
+  starQuestionId?: string;
+  streakMultiplier?: number;
+}): BetRiskRewardEstimate {
+  const opts = sanitizeGameOptions(params.gameOptions);
+  const streakMult = opts.enableStreakAndRanks && (params.streakMultiplier ?? 1) > 1 ? (params.streakMultiplier ?? 1) : 1;
+  let activeCount = 0;
+  let totalStaked = 0;
+  let maxPossibleWin = 0;
+  let maxPossibleLoss = 0;
+  let assignedStar = false;
+
+  for (const q of params.questions) {
+    const sel = params.selections[q.id];
+    if (!sel || !sel.enabled) continue;
+    const stake = Math.max(1, Math.floor(Number(sel.stake) || 1));
+    const isStar =
+      opts.allowAllInStar &&
+      (params.starQuestionId ? params.starQuestionId === q.id : Boolean(sel.isStar) && !assignedStar);
+    if (isStar) assignedStar = true;
+    const diff = inferQuestionDifficulty(q);
+    const winMult = opts.useDifficultyOdds ? DIFFICULTY_META[diff].winMultiplier : 1;
+    activeCount += 1;
+    totalStaked += stake;
+    maxPossibleWin += Math.round(stake * winMult * (isStar ? 2 : 1) * streakMult);
+    maxPossibleLoss += stake * (isStar ? 2 : 1);
+  }
+
+  return { activeCount, totalStaked, maxPossibleWin, maxPossibleLoss };
+}
+
+export interface WeeklyChallengeSummary {
+  weekBetsResolved: number;
+  weekNetRas: number;
+  weekHits: number;
+  weekEvaluated: number;
+  weekHitRate: number;
+  weekCaptadorReads: number;
+  weekVisitsOrCaptaciones: number;
+  badgeTitle: string;
+  goalLabel: string;
+}
+
+export function computeWeeklyChallenge(
+  state: QueMeDiraUserState,
+  now: Date = new Date()
+): WeeklyChallengeSummary {
+  const opts = sanitizeGameOptions(state.gameOptions);
+  const cutoffMs = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+  const resolved = Object.values(state.betsByListingId).filter((b) => {
+    if (!b.resolvedAt) return false;
+    const t = Date.parse(b.resolvedAt);
+    return Number.isFinite(t) && t >= cutoffMs;
+  });
+
+  let weekNetRas = 0;
+  let weekHits = 0;
+  let weekEvaluated = 0;
+  let weekCaptadorReads = 0;
+  let weekVisitsOrCaptaciones = 0;
+
+  for (const b of resolved) {
+    weekNetRas += b.netDelta ?? 0;
+    const nulas = b.nulasCount ?? 0;
+    weekHits += b.hitsCount ?? 0;
+    weekEvaluated += Math.max(0, (b.totalBetsCount ?? 0) - nulas);
+    if (b.propertyCategory === 'captador') weekCaptadorReads += 1;
+    if (b.commercialOutcome === 'visita_captacion') weekVisitsOrCaptaciones += 1;
+  }
+
+  const weekHitRate = weekEvaluated > 0 ? Math.round((weekHits / weekEvaluated) * 100) : 0;
+  const badgeTitle =
+    resolved.length === 0
+      ? 'Reto semanal abierto'
+      : weekNetRas >= 20 || weekVisitsOrCaptaciones >= 2
+      ? 'Campeón Semanal'
+      : weekHitRate >= 65
+      ? 'Lectura Afilada'
+      : 'Calentando motores';
+
+  return {
+    weekBetsResolved: resolved.length,
+    weekNetRas,
+    weekHits,
+    weekEvaluated,
+    weekHitRate,
+    weekCaptadorReads,
+    weekVisitsOrCaptaciones,
+    badgeTitle,
+    goalLabel: opts.weeklyChallengeGoal || 'Café o comida del equipo',
+  };
+}
+
+export function computeGameAnalytics(state: QueMeDiraUserState): QueMeDiraAnalytics {
+  const allBets = Object.values(state.betsByListingId);
+  const resolved = allBets
+    .filter((b) => Boolean(b.resolvedAt))
+    .sort((a, b) => (b.resolvedAt || '').localeCompare(a.resolvedAt || ''));
+
+  const addBucket = (
+    map: Map<string, AnalyticsBucket>,
+    key: string,
+    label: string,
+    bet: ListingBetRecord
+  ) => {
+    const existing = map.get(key) ?? {
+      key,
+      label,
+      betsCount: 0,
+      hits: 0,
+      totalQuestions: 0,
+      nulas: 0,
+      hitRate: 0,
+      netRas: 0,
+    };
+    const nulas = bet.nulasCount ?? 0;
+    const evaluated = Math.max(0, (bet.totalBetsCount ?? 0) - nulas);
+    existing.betsCount += 1;
+    existing.hits += bet.hitsCount ?? 0;
+    existing.totalQuestions += evaluated;
+    existing.nulas += nulas;
+    existing.netRas += bet.netDelta ?? 0;
+    existing.hitRate = existing.totalQuestions > 0 ? Math.round((existing.hits / existing.totalQuestions) * 100) : 0;
+    map.set(key, existing);
+  };
+
+  const catMap = new Map<string, AnalyticsBucket>();
+  const zoneMap = new Map<string, AnalyticsBucket>();
+  const channelMap = new Map<string, AnalyticsBucket>();
+  const outcomeMap = new Map<string, AnalyticsBucket>();
+  const eventCountMap = new Map<string, number>();
+  const postPartidaNotes: QueMeDiraAnalytics['postPartidaNotes'] = [];
+
+  let totalHits = 0;
+  let totalQuestionsEvaluated = 0;
+  let totalNulas = 0;
+  let totalNetAll = 0;
+  let timeWastersCount = 0;
+
+  for (const bet of resolved) {
+    const cat = bet.propertyCategory ?? 'habitacion';
+    addBucket(catMap, cat, getQueMeDiraCategoryMeta(cat).shortLabel, bet);
+
+    const zone = (bet.listingNeighborhood || bet.listingCity || 'Sin zona').trim();
+    addBucket(zoneMap, zone.toLowerCase(), zone, bet);
+
+    const ch = bet.channel ?? 'whatsapp';
+    const chLabel = CONTACT_CHANNELS.find((c) => c.id === ch)?.label ?? 'WhatsApp';
+    addBucket(channelMap, ch, chLabel, bet);
+
+    if (bet.commercialOutcome) {
+      const oLabel =
+        COMMERCIAL_OUTCOMES.find((o) => o.id === bet.commercialOutcome)?.label ?? bet.commercialOutcome;
+      addBucket(outcomeMap, bet.commercialOutcome, oLabel, bet);
+    }
+
+    // Detect "time wasters": predicted urgency/visit/response=SI but ended in sin_respuesta
+    if (bet.commercialOutcome === 'sin_respuesta') {
+      const optimisticKeys = [
+        'qmd_cap_urgencia_si',
+        'qmd_cap_visita_si',
+        'qmd_cap_responde_si',
+        'qmd_ven_tiene_prisa',
+      ];
+      const wasOptimistic = optimisticKeys.some(
+        (k) => bet.selections[k]?.enabled && bet.selections[k]?.prediction === 'si'
+      );
+      if (wasOptimistic) timeWastersCount += 1;
+    }
+
+    const nulas = bet.nulasCount ?? 0;
+    totalHits += bet.hitsCount ?? 0;
+    totalQuestionsEvaluated += Math.max(0, (bet.totalBetsCount ?? 0) - nulas);
+    totalNulas += nulas;
+    totalNetAll += bet.netDelta ?? 0;
+
+    for (const evId of bet.surpriseEvents ?? []) {
+      eventCountMap.set(evId, (eventCountMap.get(evId) ?? 0) + 1);
+    }
+
+    if (bet.postPartidaNote && bet.postPartidaNote.trim()) {
+      postPartidaNotes.push({
+        listingId: bet.listingId,
+        listingRef: bet.listingRef,
+        listingTitle: bet.listingTitle,
+        note: bet.postPartidaNote.trim(),
+        netDelta: bet.netDelta ?? 0,
+        resolvedAt: bet.resolvedAt || '',
+      });
+    }
+  }
+
+  const surpriseEventCounts = SURPRISE_EVENT_CARDS.map((card) => ({
+    id: card.id,
+    label: card.label,
+    count: eventCountMap.get(card.id) ?? 0,
+  })).filter((item) => item.count > 0);
+
+  const byChannel = Array.from(channelMap.values()).sort((a, b) => b.netRas - a.netRas || b.hitRate - a.hitRate);
+  const byCommercialOutcome = Array.from(outcomeMap.values()).sort((a, b) => b.betsCount - a.betsCount);
+
+  return {
+    totalBetsPlaced: allBets.length,
+    totalBetsResolved: resolved.length,
+    totalHits,
+    totalQuestionsEvaluated,
+    totalNulas,
+    globalHitRate:
+      totalQuestionsEvaluated > 0
+        ? Math.round((totalHits / totalQuestionsEvaluated) * 100)
+        : 0,
+    averageRasPerBet:
+      resolved.length > 0 ? Math.round((totalNetAll / resolved.length) * 10) / 10 : 0,
+    bestChannel: byChannel[0] ?? null,
+    timeWastersCount,
+    byCategory: Array.from(catMap.values()).sort((a, b) => b.betsCount - a.betsCount),
+    byZone: Array.from(zoneMap.values()).sort((a, b) => b.betsCount - a.betsCount),
+    byChannel,
+    byCommercialOutcome,
+    surpriseEventCounts,
+    postPartidaNotes,
   };
 }
 
@@ -2178,6 +3419,9 @@ export function buildDefaultDraftForQuestions(
         stake: Math.max(1, Math.floor(Number(existing.stake) || q.defaultStake || 1)),
         prediction: existing.prediction ?? 'si',
         ageRanges: Array.isArray(existing.ageRanges) ? [...existing.ageRanges] : [],
+        notariaTerms: Array.isArray(existing.notariaTerms) ? [...existing.notariaTerms] : [],
+        objections: Array.isArray(existing.objections) ? [...existing.objections] : [],
+        isStar: Boolean(existing.isStar),
       };
     } else {
       out[q.id] = {
@@ -2185,6 +3429,9 @@ export function buildDefaultDraftForQuestions(
         stake: Math.max(1, q.defaultStake || 1),
         prediction: q.kind === 'binary_prediction' ? 'si' : undefined,
         ageRanges: q.kind === 'age_range' ? ['18_indiferente'] : [],
+        notariaTerms: q.kind === 'notaria_term' ? ['1-2m'] : [],
+        objections: q.kind === 'captador_objection' ? ['no_agencias'] : [],
+        isStar: false,
       };
     }
   }
@@ -2198,12 +3445,20 @@ export function placeListingBet(params: {
   listingRef: string;
   listingTitle: string;
   listingCity: string;
+  listingNeighborhood?: string;
   propertyCategory?: QueMeDiraPropertyCategory;
   propertySubType?: string;
   operation?: string;
   selections: Record<string, QuestionBetSelection>;
   questions: ReadonlyArray<QueMeDiraQuestion>;
   saveAsDefault?: boolean;
+  starQuestionId?: string;
+  radiografia?: RadiografiaClues;
+  channel?: ContactChannel;
+  silenceDeadlineHours?: 24 | 48 | 72;
+  isBlindDuel?: boolean;
+  duelOpponentName?: string;
+  gameOptions?: QueMeDiraGameOptions;
   now?: Date;
 }): { ok: true; nextState: QueMeDiraUserState; bet: ListingBetRecord } | { ok: false; error: string } {
   if (params.state.betsByListingId[params.listingId]) {
@@ -2213,13 +3468,20 @@ export function placeListingBet(params: {
     };
   }
 
+  const opts = sanitizeGameOptions(params.gameOptions ?? params.state.gameOptions);
   const normalized: Record<string, QuestionBetSelection> = {};
   let totalStaked = 0;
+  let chosenStarId: string | undefined;
 
   for (const q of params.questions) {
     const sel = params.selections[q.id];
     if (!sel || !sel.enabled) continue;
     const stake = Math.max(1, Math.floor(Number(sel.stake) || 1));
+    const isStar =
+      opts.allowAllInStar &&
+      (params.starQuestionId ? params.starQuestionId === q.id : Boolean(sel.isStar) && !chosenStarId);
+    if (isStar) chosenStarId = q.id;
+
     if (q.kind === 'age_range') {
       const ages = Array.isArray(sel.ageRanges) ? sel.ageRanges.filter(Boolean) : [];
       if (ages.length === 0) {
@@ -2228,11 +3490,31 @@ export function placeListingBet(params: {
           error: 'Selecciona al menos un rango de edad para apostar en la pregunta de edad.',
         };
       }
-      normalized[q.id] = { enabled: true, stake, ageRanges: ages };
+      normalized[q.id] = { enabled: true, stake, ageRanges: ages, ...(isStar ? { isStar: true } : {}) };
+      totalStaked += stake;
+    } else if (q.kind === 'notaria_term') {
+      const terms = Array.isArray(sel.notariaTerms) ? sel.notariaTerms.filter(Boolean) : [];
+      if (terms.length === 0) {
+        return {
+          ok: false,
+          error: 'Selecciona al menos un plazo de notaría para apostar en esa pregunta.',
+        };
+      }
+      normalized[q.id] = { enabled: true, stake, notariaTerms: terms, ...(isStar ? { isStar: true } : {}) };
+      totalStaked += stake;
+    } else if (q.kind === 'captador_objection') {
+      const objs = Array.isArray(sel.objections) ? sel.objections.filter(Boolean) : [];
+      if (objs.length === 0) {
+        return {
+          ok: false,
+          error: 'Selecciona al menos una objeción estrella para apostar en esa pregunta.',
+        };
+      }
+      normalized[q.id] = { enabled: true, stake, objections: objs, ...(isStar ? { isStar: true } : {}) };
       totalStaked += stake;
     } else {
       const pred: BinaryChoice = sel.prediction === 'no' ? 'no' : 'si';
-      normalized[q.id] = { enabled: true, stake, prediction: pred };
+      normalized[q.id] = { enabled: true, stake, prediction: pred, ...(isStar ? { isStar: true } : {}) };
       totalStaked += stake;
     }
   }
@@ -2244,6 +3526,21 @@ export function placeListingBet(params: {
     };
   }
 
+  const conflicts = findContradictorySelections(normalized, params.questions);
+  let contradictoryPenalty = 0;
+  if (conflicts.length > 0) {
+    if (opts.contradictoryRule === 'block') {
+      return {
+        ok: false,
+        error: `Apuesta contradictoria detectada (${conflicts.map((c) => c.label).join(', ')}). Desactiva una de las dos opciones opuestas.`,
+      };
+    }
+    if (opts.contradictoryRule === 'penalty') {
+      contradictoryPenalty = conflicts.length;
+      totalStaked += contradictoryPenalty;
+    }
+  }
+
   if (totalStaked > params.availableRas) {
     return {
       ok: false,
@@ -2251,11 +3548,17 @@ export function placeListingBet(params: {
     };
   }
 
+  const streakInfo = opts.enableStreakAndRanks
+    ? computePlayerRankAndStreak(params.state)
+    : null;
+  const streakMultiplierApplied = streakInfo?.streakBonusReady ? 1.5 : 1;
+
   const bet: ListingBetRecord = {
     listingId: params.listingId,
     listingRef: params.listingRef,
     listingTitle: params.listingTitle,
     listingCity: params.listingCity,
+    listingNeighborhood: params.listingNeighborhood,
     propertyCategory: params.propertyCategory,
     propertySubType: params.propertySubType,
     operation: params.operation,
@@ -2263,6 +3566,19 @@ export function placeListingBet(params: {
     locked: true,
     selections: normalized,
     totalStaked,
+    ...(contradictoryPenalty > 0 ? { contradictoryPenalty } : {}),
+    ...(chosenStarId ? { starQuestionId: chosenStarId } : {}),
+    ...(params.radiografia ? { radiografia: params.radiografia } : {}),
+    ...(params.channel ? { channel: params.channel } : {}),
+    silenceDeadlineHours:
+      params.silenceDeadlineHours ??
+      getRecommendedDeadlineHoursForChannel(params.channel),
+    ...(params.isBlindDuel ? { isBlindDuel: true } : {}),
+    ...(params.duelOpponentName?.trim()
+      ? { duelOpponentName: params.duelOpponentName.trim() }
+      : {}),
+    streakMultiplierApplied,
+    optionsSnapshot: { ...opts },
   };
 
   const nextDefaultByCategory = { ...(params.state.defaultTemplatesByCategory ?? {}) };
@@ -2291,8 +3607,18 @@ export function placeListingBet(params: {
 export function resolveListingBet(params: {
   state: QueMeDiraUserState;
   listingId: string;
-  actualBinaryAnswers: Record<string, BinaryChoice>;
+  actualBinaryAnswers: Record<string, ResolutionOutcome>;
   actualAgeRange?: string;
+  actualNotariaTerm?: string;
+  actualObjection?: string;
+  actualObjectionNote?: string;
+  surpriseEvents?: string[];
+  commercialOutcome?: CommercialOutcome;
+  seenNoReply?: boolean;
+  duelWon?: boolean;
+  postPartidaNote?: string;
+  questions?: ReadonlyArray<QueMeDiraQuestion>;
+  gameOptions?: QueMeDiraGameOptions;
   now?: Date;
 }): { ok: true; nextState: QueMeDiraUserState; bet: ListingBetRecord } | { ok: false; error: string } {
   const existing = params.state.betsByListingId[params.listingId];
@@ -2303,57 +3629,136 @@ export function resolveListingBet(params: {
     return { ok: false, error: 'Este cuestionario ya está resuelto y guardado.' };
   }
 
+  const opts = sanitizeGameOptions(
+    params.gameOptions ?? existing.optionsSnapshot ?? params.state.gameOptions
+  );
+  const questionPool = params.questions ?? ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS;
+  const questionMap = new Map(questionPool.map((q) => [q.id, q]));
+
   const results: Record<string, ResolvedQuestionResult> = {};
   let totalPayout = 0;
+  let totalNet = 0;
   let hitsCount = 0;
+  let nulasCount = 0;
   let totalBetsCount = 0;
+
+  const streakMult =
+    opts.enableStreakAndRanks && (existing.streakMultiplierApplied ?? 1) > 1
+      ? existing.streakMultiplierApplied ?? 1
+      : 1;
 
   for (const [questionId, sel] of Object.entries(existing.selections)) {
     if (!sel.enabled) continue;
     totalBetsCount += 1;
     const staked = Math.max(1, Math.floor(Number(sel.stake) || 1));
+    const q = questionMap.get(questionId);
+    const difficulty: QueMeDiraDifficulty = q ? inferQuestionDifficulty(q) : 'basica';
+    const isStar = opts.allowAllInStar && (existing.starQuestionId === questionId || Boolean(sel.isStar));
+    const baseWinMult = opts.useDifficultyOdds ? DIFFICULTY_META[difficulty].winMultiplier : 1;
+
+    if (params.actualBinaryAnswers[questionId] === 'nula') {
+      nulasCount += 1;
+      totalPayout += staked;
+      results[questionId] = {
+        questionId,
+        staked,
+        difficulty,
+        isStar,
+        actualBinary: 'nula',
+        outcome: 'nula',
+        won: false,
+        payout: staked,
+        net: 0,
+      };
+      continue;
+    }
+
+    let won = false;
+    let extraFields: Partial<ResolvedQuestionResult> = {};
 
     if (Array.isArray(sel.ageRanges) && sel.ageRanges.length > 0) {
       const actualAge = params.actualAgeRange || '18_indiferente';
-      const won = sel.ageRanges.includes(actualAge);
-      const payout = won ? staked * 2 : 0;
-      if (won) hitsCount += 1;
-      totalPayout += payout;
-      results[questionId] = {
-        questionId,
-        staked,
-        actualAgeRange: actualAge,
-        won,
-        payout,
-        net: payout - staked,
+      won = sel.ageRanges.includes(actualAge);
+      extraFields = { actualAgeRange: actualAge };
+    } else if (Array.isArray(sel.notariaTerms) && sel.notariaTerms.length > 0) {
+      const actualTerm = params.actualNotariaTerm || '1-2m';
+      won = sel.notariaTerms.includes(actualTerm);
+      extraFields = { actualNotariaTerm: actualTerm };
+    } else if (Array.isArray(sel.objections) && sel.objections.length > 0) {
+      const actualObj = params.actualObjection || 'no_agencias';
+      won = sel.objections.includes(actualObj);
+      extraFields = {
+        actualObjection: actualObj,
+        ...(params.actualObjectionNote?.trim()
+          ? { actualObjectionNote: params.actualObjectionNote.trim() }
+          : {}),
       };
     } else {
-      const actual: BinaryChoice =
-        params.actualBinaryAnswers[questionId] === 'no' ? 'no' : 'si';
+      const rawActual = params.actualBinaryAnswers[questionId];
+      const actual: BinaryChoice = rawActual === 'no' ? 'no' : 'si';
       const predicted: BinaryChoice = sel.prediction === 'no' ? 'no' : 'si';
-      const won = actual === predicted;
-      const payout = won ? staked * 2 : 0;
-      if (won) hitsCount += 1;
-      totalPayout += payout;
-      results[questionId] = {
-        questionId,
-        staked,
-        actualBinary: actual,
-        won,
-        payout,
-        net: payout - staked,
-      };
+      won = actual === predicted;
+      extraFields = { actualBinary: actual };
     }
+
+    let net: number;
+    let payout: number;
+    if (won) {
+      hitsCount += 1;
+      const winProfit = Math.round(staked * baseWinMult * (isStar ? 2 : 1) * streakMult);
+      net = winProfit;
+      payout = staked + winProfit;
+    } else {
+      const lossMult = isStar ? 2 : 1;
+      net = -staked * lossMult;
+      payout = Math.max(0, staked + net);
+    }
+
+    totalPayout += payout;
+    totalNet += net;
+
+    results[questionId] = {
+      questionId,
+      staked,
+      difficulty,
+      isStar,
+      ...extraFields,
+      outcome: won ? 'won' : 'lost',
+      won,
+      payout,
+      net,
+    };
   }
+
+  // Subtract contradictory-pair extra penalty if it was applied on placement
+  const penalty = existing.contradictoryPenalty ?? 0;
+  totalNet -= penalty;
+
+  const duelBonus =
+    opts.enableDuelMode && existing.duelOpponentName && params.duelWon === true ? 2 : 0;
+  totalNet += duelBonus;
+  totalPayout += duelBonus;
 
   const resolvedBet: ListingBetRecord = {
     ...existing,
     resolvedAt: (params.now ?? new Date()).toISOString(),
     results,
     totalPayout,
-    netDelta: totalPayout - existing.totalStaked,
+    netDelta: totalNet,
     hitsCount,
+    nulasCount,
     totalBetsCount,
+    ...(params.commercialOutcome ? { commercialOutcome: params.commercialOutcome } : {}),
+    ...(params.seenNoReply ? { seenNoReply: true } : {}),
+    ...(params.surpriseEvents && params.surpriseEvents.length > 0
+      ? { surpriseEvents: params.surpriseEvents }
+      : {}),
+    ...(existing.duelOpponentName && typeof params.duelWon === 'boolean'
+      ? { duelWon: params.duelWon, duelBonus }
+      : {}),
+    ...(params.postPartidaNote?.trim()
+      ? { postPartidaNote: params.postPartidaNote.trim() }
+      : {}),
   };
 
   return {

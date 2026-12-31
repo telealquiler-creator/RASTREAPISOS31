@@ -12,20 +12,32 @@ import {
 import {
   AGE_RANGE_OPTIONS,
   ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS,
+  CAPTOR_OBJECTION_OPTIONS,
   DEFAULT_QUE_ME_DIRA_QUESTIONS,
+  PRO_GAME_OPTIONS,
   QMD_PROMO_COOLDOWN_MS,
   QUE_ME_DIRA_CATEGORIES,
+  type QueMeDiraUserState,
   calculateAssignedRasPool,
+  computeGameAnalytics,
+  computePlayerRankAndStreak,
   computeRasSummary,
+  computeWeeklyChallenge,
   createEmptyQueMeDiraState,
   createMasterQuestion,
+  estimateBetRiskAndReward,
+  findContradictorySelections,
+  getConditionalListingHints,
   getDefaultTemplateForCategory,
   getQuestionsForPropertyCategory,
+  getRecommendedDeadlineHoursForChannel,
   placeListingBet,
   resolveListingBet,
   resolveQueMeDiraPropertyCategory,
   shouldAutoShowQueMeDiraPromo,
 } from './queMeDira';
+import JSZip from 'jszip';
+import { buildQueMeDiraXlsxBlob, buildPrintableQueMeDiraHtml } from './queMeDiraExport';
 import { parseLocalLupaCommand } from './lupaAssistant';
 import { DEFAULT_FILTERS } from './storage';
 import { formatStreetAddress } from './listingFilters';
@@ -443,4 +455,421 @@ test('queMeDira categorizes questions across all property types and subtypes acc
     2
   );
   assert.equal(placedGaraje.nextState.betsByListingId['gar-1'].propertyCategory, 'garaje');
+});
+
+test('queMeDira Pro options: difficulty odds, All-In star, contradictory rules, Nula, streak x1.5, duel +2, Tabla B and analytics', () => {
+  const ventaQs = getQuestionsForPropertyCategory(ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS, 'vivienda_venta');
+  assert.ok(ventaQs.length >= 23, `expected >= 23 venta questions, got ${ventaQs.length}`);
+  assert.ok(ventaQs.some((q) => q.id === 'qmd_ven_no_negociable'));
+  assert.ok(ventaQs.some((q) => q.id === 'qmd_ven_solo_contado'));
+  assert.ok(ventaQs.some((q) => q.id === 'qmd_ven_arras_altas'));
+  assert.ok(ventaQs.some((q) => q.id === 'qmd_ven_tiene_prisa'));
+  assert.ok(ventaQs.some((q) => q.id === 'qmd_ven_escucha_agencias'));
+  assert.ok(ventaQs.some((q) => q.id === 'qmd_ven_plazo_notaria' && q.kind === 'notaria_term'));
+
+  // Conditional hints
+  const hints = getConditionalListingHints({
+    daysAgo: 45,
+    price: 185000,
+    previousPrice: 199000,
+    propertyCategory: 'vivienda_venta',
+  });
+  assert.ok(hints.some((h) => h.label.includes('Bajada de precio')));
+  assert.ok(hints.some((h) => h.label.includes('45 días')));
+
+  // Contradictory selection detection & blocking
+  const conflicts = findContradictorySelections(
+    {
+      qmd_ven_responde_si: { enabled: true, stake: 1, prediction: 'si' },
+      qmd_ven_responde_no: { enabled: true, stake: 1, prediction: 'si' },
+    },
+    ventaQs
+  );
+  assert.equal(conflicts.length, 1);
+
+  const baseState = { ...createEmptyQueMeDiraState(), gameOptions: { ...PRO_GAME_OPTIONS } };
+  const blocked = placeListingBet({
+    state: baseState,
+    availableRas: 100,
+    listingId: 'ven-block',
+    listingRef: 'RP-10',
+    listingTitle: 'Piso Centro',
+    listingCity: 'València',
+    propertyCategory: 'vivienda_venta',
+    questions: ventaQs,
+    selections: {
+      qmd_ven_responde_si: { enabled: true, stake: 1, prediction: 'si' },
+      qmd_ven_responde_no: { enabled: true, stake: 1, prediction: 'si' },
+    },
+  });
+  assert.equal(blocked.ok, false);
+
+  // Penalty mode adds +1 RAS per contradictory pair
+  const penaltyState = {
+    ...createEmptyQueMeDiraState(),
+    gameOptions: { ...PRO_GAME_OPTIONS, contradictoryRule: 'penalty' as const },
+  };
+  const withPenalty = placeListingBet({
+    state: penaltyState,
+    availableRas: 100,
+    listingId: 'ven-pen',
+    listingRef: 'RP-11',
+    listingTitle: 'Piso Centro',
+    listingCity: 'València',
+    propertyCategory: 'vivienda_venta',
+    questions: ventaQs,
+    selections: {
+      qmd_ven_responde_si: { enabled: true, stake: 1, prediction: 'si' },
+      qmd_ven_responde_no: { enabled: true, stake: 1, prediction: 'si' },
+    },
+  });
+  assert.equal(withPenalty.ok, true);
+  if (!withPenalty.ok) return;
+  assert.equal(withPenalty.bet.contradictoryPenalty, 1);
+  assert.equal(withPenalty.bet.totalStaked, 3);
+
+  // Difficulty odds + All-In star + Nula + notaria_term + duel bonus
+  const placedPro = placeListingBet({
+    state: baseState,
+    availableRas: 100,
+    listingId: 'ven-1',
+    listingRef: 'RP-101',
+    listingTitle: 'Ático Russafa',
+    listingCity: 'València',
+    listingNeighborhood: 'Russafa',
+    propertyCategory: 'vivienda_venta',
+    channel: 'llamada',
+    duelOpponentName: 'Carlos',
+    starQuestionId: 'qmd_ven_arras_altas', // alta (+3) * star (2) = +6 win / -2 loss
+    questions: ventaQs,
+    selections: {
+      qmd_ven_responde_si: { enabled: true, stake: 1, prediction: 'si' }, // basica (+1) -> nula (0)
+      qmd_ven_precio_negociable: { enabled: true, stake: 1, prediction: 'si' }, // media (+2) -> won (+2)
+      qmd_ven_arras_altas: { enabled: true, stake: 1, prediction: 'si' }, // alta + star (+6) -> won (+6)
+      qmd_ven_plazo_notaria: { enabled: true, stake: 1, notariaTerms: ['1-2m'] }, // alta -> lost (-1)
+    },
+  });
+  assert.equal(placedPro.ok, true);
+  if (!placedPro.ok) return;
+
+  const resolvedPro = resolveListingBet({
+    state: placedPro.nextState,
+    listingId: 'ven-1',
+    questions: ventaQs,
+    actualBinaryAnswers: {
+      qmd_ven_responde_si: 'nula',
+      qmd_ven_precio_negociable: 'si',
+      qmd_ven_arras_altas: 'si',
+    },
+    actualNotariaTerm: '>3m',
+    surpriseEvents: ['oferta_mesa'],
+    duelWon: true,
+    postPartidaNote: 'Tenía señal previa',
+  });
+  assert.equal(resolvedPro.ok, true);
+  if (!resolvedPro.ok) return;
+  // net = 0 (nula) + 2 (media) + 6 (alta*star) - 1 (notaria lost) + 2 (duel) = 9
+  assert.equal(resolvedPro.bet.netDelta, 9);
+  assert.equal(resolvedPro.bet.nulasCount, 1);
+  assert.equal(resolvedPro.bet.duelBonus, 2);
+
+  // All-In star loss costs -2x stake
+  const placedStarLoss = placeListingBet({
+    state: resolvedPro.nextState,
+    availableRas: 109,
+    listingId: 'ven-star-loss',
+    listingRef: 'RP-102',
+    listingTitle: 'Piso Ruzafa',
+    listingCity: 'València',
+    propertyCategory: 'vivienda_venta',
+    starQuestionId: 'qmd_ven_precio_negociable',
+    questions: ventaQs,
+    selections: {
+      qmd_ven_precio_negociable: { enabled: true, stake: 2, prediction: 'si' },
+    },
+  });
+  assert.equal(placedStarLoss.ok, true);
+  if (!placedStarLoss.ok) return;
+  const resolvedStarLoss = resolveListingBet({
+    state: placedStarLoss.nextState,
+    listingId: 'ven-star-loss',
+    questions: ventaQs,
+    actualBinaryAnswers: { qmd_ven_precio_negociable: 'no' },
+  });
+  assert.equal(resolvedStarLoss.ok, true);
+  if (!resolvedStarLoss.ok) return;
+  assert.equal(resolvedStarLoss.bet.netDelta, -4);
+
+  // 3 consecutive positive resolved listings unlock x1.5 streak bonus
+  let streakState: QueMeDiraUserState = {
+    ...createEmptyQueMeDiraState(),
+    gameOptions: { ...PRO_GAME_OPTIONS },
+  };
+  for (let i = 1; i <= 3; i++) {
+    const p = placeListingBet({
+      state: streakState,
+      availableRas: 200,
+      listingId: `st-${i}`,
+      listingRef: `ST-${i}`,
+      listingTitle: `Casa ${i}`,
+      listingCity: 'València',
+      propertyCategory: 'vivienda_venta',
+      questions: ventaQs,
+      selections: { qmd_ven_precio_negociable: { enabled: true, stake: 2, prediction: 'si' } },
+      now: new Date(Date.UTC(2026, 0, i)),
+    });
+    assert.equal(p.ok, true);
+    if (!p.ok) return;
+    const r = resolveListingBet({
+      state: p.nextState,
+      listingId: `st-${i}`,
+      questions: ventaQs,
+      actualBinaryAnswers: { qmd_ven_precio_negociable: 'si' },
+      now: new Date(Date.UTC(2026, 0, i, 12)),
+    });
+    assert.equal(r.ok, true);
+    if (!r.ok) return;
+    streakState = r.nextState;
+  }
+  const streakInfo = computePlayerRankAndStreak(streakState);
+  assert.equal(streakInfo.consecutivePositiveWins, 3);
+  assert.equal(streakInfo.streakBonusReady, true);
+  assert.equal(streakInfo.rank.id, 'novato'); // 12 RAS net (0-15)
+
+  // Next bet applies x1.5 on wins (2 stake * 2 media * 1.5 streak = +6)
+  const p4 = placeListingBet({
+    state: streakState,
+    availableRas: 200,
+    listingId: 'st-4',
+    listingRef: 'ST-4',
+    listingTitle: 'Casa 4',
+    listingCity: 'València',
+    propertyCategory: 'vivienda_venta',
+    questions: ventaQs,
+    selections: { qmd_ven_precio_negociable: { enabled: true, stake: 2, prediction: 'si' } },
+    now: new Date(Date.UTC(2026, 0, 4)),
+  });
+  assert.equal(p4.ok, true);
+  if (!p4.ok) return;
+  assert.equal(p4.bet.streakMultiplierApplied, 1.5);
+  const r4 = resolveListingBet({
+    state: p4.nextState,
+    listingId: 'st-4',
+    questions: ventaQs,
+    actualBinaryAnswers: { qmd_ven_precio_negociable: 'si' },
+    now: new Date(Date.UTC(2026, 0, 4, 12)),
+  });
+  assert.equal(r4.ok, true);
+  if (!r4.ok) return;
+  assert.equal(r4.bet.netDelta, 6);
+
+  // Rank moves up to Ojeador (18 RAS)
+  assert.equal(computePlayerRankAndStreak(r4.nextState).rank.id, 'ojeador');
+
+  // Analytics aggregation
+  const analytics = computeGameAnalytics(resolvedPro.nextState);
+  assert.equal(analytics.byZone[0]?.label, 'Russafa');
+  assert.equal(analytics.byChannel[0]?.key, 'llamada');
+  assert.equal(analytics.surpriseEventCounts[0]?.id, 'oferta_mesa');
+  assert.equal(analytics.postPartidaNotes[0]?.note, 'Tenía señal previa');
+});
+
+test('queMeDiraExport generates valid OOXML .xlsx workbook with formulas/dropdowns and printable HTML', async () => {
+  const state = { ...createEmptyQueMeDiraState(), gameOptions: { ...PRO_GAME_OPTIONS } };
+  const blob = await buildQueMeDiraXlsxBlob(state, ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS);
+  const arrayBuf = await blob.arrayBuffer();
+  const zip = await JSZip.loadAsync(arrayBuf);
+  assert.ok(zip.file('[Content_Types].xml'));
+  assert.ok(zip.file('xl/workbook.xml'));
+  assert.ok(zip.file('xl/styles.xml'));
+  const sheet1 = await zip.file('xl/worksheets/sheet1.xml')?.async('string');
+  const sheet2 = await zip.file('xl/worksheets/sheet2.xml')?.async('string');
+  assert.ok(
+    sheet1 &&
+      sheet1.includes('COUNTIF(') &&
+      sheet1.includes('<dataValidations') &&
+      sheet1.includes('CONTRADICCIÓN') &&
+      sheet1.includes('SÍ,NO,1,X') &&
+      sheet1.includes('<conditionalFormatting')
+  );
+  assert.ok(
+    (sheet2 && sheet2.includes('SUM(') && sheet2.includes('plazo')) ||
+      (sheet2?.includes('notaría') ?? false)
+  );
+
+  const sheet3 = await zip.file('xl/worksheets/sheet3.xml')?.async('string');
+  const sheet4 = await zip.file('xl/worksheets/sheet4.xml')?.async('string');
+  const workbook = await zip.file('xl/workbook.xml')?.async('string');
+  assert.ok(workbook && workbook.includes('Tabla C - Captación'));
+  assert.ok(workbook && workbook.includes('Histórico de Partidas'));
+  assert.ok(
+    sheet3 &&
+      sheet3.includes('Objeción estrella') &&
+      sheet3.includes('No quiero agencias') &&
+      sheet3.includes('CONTRADICCIÓN')
+  );
+  assert.ok(
+    sheet4 &&
+      sheet4.includes('ROW()-5') &&
+      sheet4.includes('Modalidad') &&
+      sheet4.includes('Evento Sorpresa') &&
+      sheet4.includes('Resultado Comercial') &&
+      sheet4.includes('operator="greaterThan"') &&
+      sheet4.includes('operator="lessThan"') &&
+      sheet4.includes('J6:J105')
+  );
+
+  const html = buildPrintableQueMeDiraHtml(state, ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS);
+  assert.ok(html.includes('Tabla A'));
+  assert.ok(html.includes('Tabla B'));
+  assert.ok(html.includes('Tabla C'));
+  assert.ok(html.includes('Reglamento'));
+});
+
+test('captador role bank has 26 questions in 6 sections, 6 star objections, opposite pairs, v2 funnel analytics and resolution flow', () => {
+  const captQs = getQuestionsForPropertyCategory(ALL_DEFAULT_QUE_ME_DIRA_QUESTIONS, 'captador');
+  assert.equal(captQs.length, 26);
+
+  const sectionCounts = new Map<string, number>();
+  for (const q of captQs) {
+    sectionCounts.set(q.category, (sectionCounts.get(q.category) ?? 0) + 1);
+  }
+  assert.equal(sectionCounts.size, 6);
+  assert.equal(sectionCounts.get('1. Primer choque y reacción al saber que eres agente'), 6);
+  assert.equal(sectionCounts.get('2. Situación actual y motivación del propietario'), 4);
+  assert.equal(sectionCounts.get('3. Precio, condiciones y expectativas'), 5);
+  assert.equal(sectionCounts.get('4. Apertura a la visita, encargo y colaboración'), 6);
+  assert.equal(sectionCounts.get('5. Objeción estrella de la llamada/mensaje'), 1);
+  assert.equal(sectionCounts.get('6. Gancho / puerta de entrada que funciona'), 4);
+
+  assert.equal(CAPTOR_OBJECTION_OPTIONS.length, 6);
+  const objQ = captQs.find((q) => q.id === 'qmd_cap_objecion_estrella');
+  assert.ok(objQ && objQ.kind === 'captador_objection');
+
+  // Channel default silence deadlines
+  assert.equal(getRecommendedDeadlineHoursForChannel('whatsapp'), 24);
+  assert.equal(getRecommendedDeadlineHoursForChannel('llamada'), 24);
+  assert.equal(getRecommendedDeadlineHoursForChannel('portal_chat'), 48);
+
+  // Contradictory pair checks (primer choque & no agencias vs abierto a colaborar)
+  const conflicts = findContradictorySelections(
+    {
+      qmd_cap_responde_si: { enabled: true, stake: 1, prediction: 'si' },
+      qmd_cap_corta_no: { enabled: true, stake: 1, prediction: 'si' },
+    },
+    captQs
+  );
+  assert.equal(conflicts.length, 1);
+  assert.equal(conflicts[0]?.group, 'capt_choque');
+
+  const agencyConflicts = findContradictorySelections(
+    {
+      qmd_cap_no_agencias: { enabled: true, stake: 1, prediction: 'si' },
+      qmd_cap_abierto_colaborar: { enabled: true, stake: 1, prediction: 'si' },
+    },
+    captQs
+  );
+  assert.equal(agencyConflicts.length, 1);
+  assert.equal(agencyConflicts[0]?.group, 'capt_agencias');
+
+  // Estimate risk/reward before contacting
+  const risk = estimateBetRiskAndReward({
+    selections: {
+      qmd_cap_responde_si: { enabled: true, stake: 1, prediction: 'si' }, // basica +1 / -1
+      qmd_cap_objecion_estrella: { enabled: true, stake: 2, objections: ['cuanto_cobrais', 'otra'] }, // alta +6 / -2
+    },
+    questions: captQs,
+    gameOptions: PRO_GAME_OPTIONS,
+    starQuestionId: 'qmd_cap_objecion_estrella', // doubled -> +12 / -4
+  });
+  assert.equal(risk.activeCount, 2);
+  assert.equal(risk.totalStaked, 3);
+  assert.equal(risk.maxPossibleWin, 13);
+  assert.equal(risk.maxPossibleLoss, 5);
+
+  // Betting & resolving captador_objection (won) with commercial funnel outcome
+  const baseState: QueMeDiraUserState = {
+    ...createEmptyQueMeDiraState(),
+    gameOptions: { ...PRO_GAME_OPTIONS },
+  };
+  const placed = placeListingBet({
+    state: baseState,
+    availableRas: 100,
+    listingId: 'cap-1',
+    listingRef: 'CAP-1',
+    listingTitle: 'Piso Captación',
+    listingCity: 'Madrid',
+    propertyCategory: 'captador',
+    channel: 'whatsapp',
+    questions: captQs,
+    selections: {
+      qmd_cap_responde_si: { enabled: true, stake: 1, prediction: 'si' },
+      qmd_cap_objecion_estrella: { enabled: true, stake: 2, objections: ['cuanto_cobrais', 'otra'] },
+    },
+  });
+  assert.equal(placed.ok, true);
+  if (!placed.ok) return;
+  assert.equal(placed.bet.silenceDeadlineHours, 24);
+
+  const resolvedWin = resolveListingBet({
+    state: placed.nextState,
+    listingId: 'cap-1',
+    questions: captQs,
+    actualBinaryAnswers: { qmd_cap_responde_si: 'si' },
+    actualObjection: 'otra',
+    actualObjectionNote: 'Prefiere esperar a septiembre',
+    commercialOutcome: 'visita_captacion',
+    seenNoReply: true,
+  });
+  assert.equal(resolvedWin.ok, true);
+  if (!resolvedWin.ok) return;
+  assert.equal(resolvedWin.bet.hitsCount, 2);
+  assert.equal(resolvedWin.bet.commercialOutcome, 'visita_captacion');
+  assert.equal(resolvedWin.bet.seenNoReply, true);
+  assert.equal(resolvedWin.bet.results?.qmd_cap_objecion_estrella?.actualObjection, 'otra');
+  assert.equal(
+    resolvedWin.bet.results?.qmd_cap_objecion_estrella?.actualObjectionNote,
+    'Prefiere esperar a septiembre'
+  );
+  // basica 1*1=1 + alta 2*3=6 = 7
+  assert.equal(resolvedWin.bet.netDelta, 7);
+
+  // Funnel analytics & weekly challenge
+  const analytics = computeGameAnalytics(resolvedWin.nextState);
+  assert.equal(analytics.averageRasPerBet, 7);
+  assert.equal(analytics.byCommercialOutcome[0]?.key, 'visita_captacion');
+  assert.equal(analytics.byCommercialOutcome[0]?.betsCount, 1);
+
+  const weekly = computeWeeklyChallenge(resolvedWin.nextState);
+  assert.equal(weekly.weekBetsResolved, 1);
+  assert.equal(weekly.weekNetRas, 7);
+  assert.equal(weekly.weekCaptadorReads, 1);
+  assert.equal(weekly.weekVisitsOrCaptaciones, 1);
+
+  // Nula resolution returns stake with net 0
+  const placedNula = placeListingBet({
+    state: baseState,
+    availableRas: 100,
+    listingId: 'cap-2',
+    listingRef: 'CAP-2',
+    listingTitle: 'Ático Captación',
+    listingCity: 'Sevilla',
+    propertyCategory: 'captador',
+    questions: captQs,
+    selections: {
+      qmd_cap_objecion_estrella: { enabled: true, stake: 2, objections: ['no_agencias'] },
+    },
+  });
+  assert.equal(placedNula.ok, true);
+  if (!placedNula.ok) return;
+  const resolvedNula = resolveListingBet({
+    state: placedNula.nextState,
+    listingId: 'cap-2',
+    questions: captQs,
+    actualBinaryAnswers: { qmd_cap_objecion_estrella: 'nula' },
+  });
+  assert.equal(resolvedNula.ok, true);
+  if (!resolvedNula.ok) return;
+  assert.equal(resolvedNula.bet.nulasCount, 1);
+  assert.equal(resolvedNula.bet.netDelta, 0);
 });

@@ -182,12 +182,13 @@ import {
   isListingWithinNearby,
 } from './lib/nearbySearch';
 import {
-  type BinaryChoice,
+  type QueMeDiraGameOptions,
   type QueMeDiraPromoPrefs,
   type QueMeDiraPropertyCategory,
   type QueMeDiraQuestion,
   type QueMeDiraUserState,
   type QuestionBetSelection,
+  type ResolutionOutcome,
   computeRasSummary,
   getAllMasterQuestions,
   getQuestionsForPropertyCategory,
@@ -204,7 +205,11 @@ import {
 } from './lib/queMeDira';
 import { SavedFiltersView } from './components/SavedFiltersView';
 import { QueMeDiraView } from './components/QueMeDiraView';
-import { QueMeDiraListingWidget } from './components/QueMeDiraListingWidget';
+import {
+  type PlaceBetPayload,
+  QueMeDiraListingWidget,
+  type ResolveBetExtras,
+} from './components/QueMeDiraListingWidget';
 import { QueMeDiraIntroModal } from './components/QueMeDiraIntroModal';
 import {
   type AiSettings,
@@ -5046,17 +5051,15 @@ export default function App() {
     showToast({ message: 'Plantilla eliminada.' });
   };
 
-  const handlePlaceQmdBet = (payload: {
-    listingId: string;
-    listingRef: string;
-    listingTitle: string;
-    listingCity: string;
-    propertyCategory: QueMeDiraPropertyCategory;
-    propertySubType?: string;
-    operation?: string;
-    selections: Record<string, QuestionBetSelection>;
-    saveAsDefault: boolean;
-  }) => {
+  const handleUpdateQmdGameOptions = (gameOptions: QueMeDiraGameOptions) => {
+    persistQmdUserState({
+      ...qmdUserState,
+      gameOptions,
+    });
+    showToast({ message: 'Opciones del juego ¿QUÉ ME DIRÁ? guardadas.' });
+  };
+
+  const handlePlaceQmdBet = (payload: PlaceBetPayload) => {
     const applicableQuestions = getQuestionsForPropertyCategory(
       allQmdQuestions,
       payload.propertyCategory,
@@ -5080,14 +5083,24 @@ export default function App() {
 
   const handleResolveQmdBet = (
     listingId: string,
-    actualBinaryAnswers: Record<string, BinaryChoice>,
-    actualAgeRange?: string
+    actualBinaryAnswers: Record<string, ResolutionOutcome>,
+    actualAgeRange?: string,
+    extras?: ResolveBetExtras
   ) => {
     const res = resolveListingBet({
       state: qmdUserState,
       listingId,
       actualBinaryAnswers,
       actualAgeRange,
+      actualNotariaTerm: extras?.actualNotariaTerm,
+      actualObjection: extras?.actualObjection,
+      actualObjectionNote: extras?.actualObjectionNote,
+      commercialOutcome: extras?.commercialOutcome,
+      seenNoReply: extras?.seenNoReply,
+      surpriseEvents: extras?.surpriseEvents,
+      duelWon: extras?.duelWon,
+      postPartidaNote: extras?.postPartidaNote,
+      questions: allQmdQuestions,
     });
     if (!res.ok) {
       showToast({ message: res.error });
@@ -6196,11 +6209,13 @@ export default function App() {
               rasSummary={rasSummary}
               isAdmin={effectiveIsAdmin}
               adminEmail={user?.email || 'Admin'}
+              defaultCategory={accountData?.profile.role === 'captador' ? 'captador' : undefined}
               onSetEnabled={handleSetQmdEnabled}
               onSaveDefaultTemplate={handleSaveQmdDefaultTemplate}
               onSaveNamedTemplate={handleSaveQmdNamedTemplate}
               onDeleteNamedTemplate={handleDeleteQmdNamedTemplate}
               onResolveBet={handleResolveQmdBet}
+              onUpdateGameOptions={handleUpdateQmdGameOptions}
               onAddMasterQuestion={handleAddQmdMasterQuestion}
               onDeleteCustomMasterQuestion={handleDeleteCustomQmdMasterQuestion}
               onBackToSearch={() => {
@@ -6873,9 +6888,13 @@ export default function App() {
                       onOpenCommunityReports={(target) => setCommunityModalListing(target)}
                       nearbyDistanceKm={nearbyFilter ? nearbyDistanceMap.get(listing.id) ?? null : null}
                       queMeDiraWidget={(() => {
-                        const subType = getListingSubTypeLabel(listing);
+                        const isCaptadorUser = accountData?.profile.role === 'captador';
+                        const rawSubType = getListingSubTypeLabel(listing);
                         const op = getListingOperationLabel(listing);
-                        const propCategory = resolveQueMeDiraPropertyCategory(subType, op);
+                        const subType = isCaptadorUser ? 'Captación' : rawSubType;
+                        const propCategory = isCaptadorUser
+                          ? 'captador'
+                          : resolveQueMeDiraPropertyCategory(rawSubType, op);
                         const listingQuestions = getQuestionsForPropertyCategory(
                           allQmdQuestions,
                           propCategory,
@@ -6887,6 +6906,10 @@ export default function App() {
                             listingRef={formatRastreaReference(listing)}
                             listingTitle={`${listing.neighborhood || listing.city} · ${listing.price} €`}
                             listingCity={listing.city || listing.province || ''}
+                            listingNeighborhood={listing.neighborhood || ''}
+                            listingDaysAgo={listing.daysAgo}
+                            listingPrice={listing.price}
+                            listingPreviousPrice={listing.previousPrice}
                             propertyCategory={propCategory}
                             propertySubType={subType}
                             operation={op}
@@ -6975,6 +6998,14 @@ export default function App() {
               onPayInvoice={handlePayInvoice}
               onOpenFacturas={() => {
                 setCurrentView('facturas');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              queMeDiraGameOptions={qmdUserState.gameOptions}
+              queMeDiraEnabled={qmdUserState.enabled}
+              onUpdateQueMeDiraGameOptions={handleUpdateQmdGameOptions}
+              onToggleQueMeDiraEnabled={handleSetQmdEnabled}
+              onOpenQueMeDiraView={() => {
+                setCurrentView('que-me-dira');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               isAdmin={effectiveIsAdmin}

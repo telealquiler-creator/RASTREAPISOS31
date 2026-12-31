@@ -15,6 +15,8 @@ import { requestPasswordReset, translateAuthError } from '../lib/auth';
 import type { GuideListingContext, RentalGuideId } from '../lib/rentalGuides';
 import { ProfilePremiumGuidesPanel } from './ProfilePremiumGuidesPanel';
 import { SolvencyProfilePanel } from './SolvencyProfilePanel';
+import { QueMeDiraOptionsPanel } from './QueMeDiraOptionsPanel';
+import type { QueMeDiraGameOptions } from '../lib/queMeDira';
 import {
   AppView,
   BillingInvoice,
@@ -136,6 +138,11 @@ interface AccountViewsProps {
   onOpenHelp?: () => void;
   onOpenListingHelp?: () => void;
   onOpenSolvencyCertificate?: () => void;
+  queMeDiraGameOptions?: QueMeDiraGameOptions;
+  queMeDiraEnabled?: boolean | null;
+  onUpdateQueMeDiraGameOptions?: (options: QueMeDiraGameOptions) => void;
+  onToggleQueMeDiraEnabled?: (enabled: boolean) => void;
+  onOpenQueMeDiraView?: () => void;
 }
 
 const LIST_VIEW_META: Partial<
@@ -255,6 +262,11 @@ export function AccountViews({
   onOpenHelp,
   onOpenListingHelp,
   onOpenSolvencyCertificate,
+  queMeDiraGameOptions,
+  queMeDiraEnabled,
+  onUpdateQueMeDiraGameOptions,
+  onToggleQueMeDiraEnabled,
+  onOpenQueMeDiraView,
 }: AccountViewsProps) {
   const isPartnerRoleGlobal =
     accountData.profile.role === 'distribuidor' ||
@@ -755,6 +767,17 @@ export function AccountViews({
 
         {!requiresUpgrade && (
           <ProfilePremiumGuidesPanel onOpenGuide={onOpenRentalGuide} />
+        )}
+
+        {onUpdateQueMeDiraGameOptions && (
+          <QueMeDiraOptionsPanel
+            options={queMeDiraGameOptions}
+            onChange={onUpdateQueMeDiraGameOptions}
+            gameEnabled={queMeDiraEnabled}
+            onToggleGameEnabled={onToggleQueMeDiraEnabled}
+            onOpenFullGame={onOpenQueMeDiraView}
+            compact
+          />
         )}
 
         {isAdmin && (
