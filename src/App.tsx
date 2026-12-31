@@ -180,6 +180,7 @@ import {
   DEFAULT_NEARBY_RADIUS_KM,
   buildNearbyDistanceMap,
   isListingWithinNearby,
+  resolveManualNearbyCenter,
 } from './lib/nearbySearch';
 import {
   type QueMeDiraGameOptions,
@@ -2844,6 +2845,13 @@ export default function App() {
         return false;
       }
 
+      if (
+        filters.hideHiddenAgencies &&
+        isListingHiddenAgency(item, hiddenAgencyState)
+      ) {
+        return false;
+      }
+
       const activeOps = options?.selectedOperations ?? [];
       if (!options?.ignoreOperations && activeOps.length > 0) {
         if (!activeOps.includes(getListingOperationLabel(item))) {
@@ -2999,6 +3007,7 @@ export default function App() {
       lists,
       noAnswerIds,
       rejectedIds,
+      hiddenAgencyState,
       ownerAdCounts,
       listingVerifications,
       localProofsByListing,
@@ -3141,6 +3150,14 @@ export default function App() {
           ...draftSelectionOpts,
           hideRejected: false,
         }) && rejectedIds.includes(item.id)
+    );
+    const hiddenAgenciesBase = catalogListings.filter(
+      (item) =>
+        matchesFilterItem(
+          item,
+          { ...draftFilters, hideHiddenAgencies: false },
+          draftSelectionOpts
+        ) && isListingHiddenAgency(item, hiddenAgencyState)
     );
     const favoritesBase = catalogListings.filter(
       (item) =>
@@ -3306,6 +3323,7 @@ export default function App() {
       discarded: countItems(discardedBase),
       unavailable: countItems(unavailableBase),
       rejected: countItems(rejectedBase),
+      hiddenAgencies: countItems(hiddenAgenciesBase),
       favorites: countItems(favoritesBase),
       ownerAll: ownerBase.length,
       ownerUnique: countItems(ownerBase, true),
@@ -3339,6 +3357,7 @@ export default function App() {
     lists,
     noAnswerIds,
     rejectedIds,
+    hiddenAgencyState,
     matchesFilterItem,
     ownerAdCounts,
     listingVerifications,
@@ -4859,10 +4878,18 @@ export default function App() {
   };
 
   const handleRequestNearby = (radiusKm = DEFAULT_NEARBY_RADIUS_KM) => {
+    let isEmbedded = false;
+    try {
+      isEmbedded = window.self !== window.top;
+    } catch {
+      isEmbedded = true;
+    }
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setNearbyStatus('error');
-      setNearbyError('Tu navegador no permite geolocalización GPS.');
-      showToast({ message: 'Tu navegador no soporta búsqueda por ubicación.' });
+      const msg =
+        'Este navegador no permite GPS aquí. Elige abajo tu ciudad o barrio para buscar por radio.';
+      setNearbyError(msg);
+      showToast({ message: msg });
       return;
     }
     setNearbyStatus('locating');
@@ -4888,15 +4915,39 @@ export default function App() {
         setNearbyStatus('error');
         const msg =
           err.code === err.PERMISSION_DENIED
-            ? 'Permiso de ubicación denegado. Actívalo en el navegador para ver anuncios cerca de ti.'
+            ? isEmbedded
+              ? 'En esta vista integrada el navegador bloquea el aviso de permiso GPS. Escribe abajo tu ciudad o barrio para usar el radio en km al instante (o ábrelo en pestaña independiente para usar GPS).'
+              : 'Permiso de ubicación denegado. Pulsa el icono junto a la dirección web para permitir Ubicación, o escribe abajo tu ciudad/barrio.'
             : err.code === err.TIMEOUT
-            ? 'Se agotó el tiempo al obtener tu ubicación. Inténtalo de nuevo.'
-            : 'No pudimos obtener tu ubicación ahora mismo.';
+            ? 'Se agotó el tiempo al obtener tu ubicación. Inténtalo de nuevo o elige abajo tu ciudad/barrio.'
+            : 'No pudimos obtener tu ubicación ahora mismo. Elige abajo tu ciudad o barrio.';
         setNearbyError(msg);
         showToast({ message: msg });
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
+  };
+
+  const handleSelectManualNearby = (
+    zoneQuery: string,
+    radiusKm = DEFAULT_NEARBY_RADIUS_KM
+  ): boolean => {
+    const center = resolveManualNearbyCenter(zoneQuery, catalogListings);
+    if (!center) return false;
+    setNearbyFilter({
+      lat: center.lat,
+      lng: center.lng,
+      radiusKm,
+      label: center.label,
+    });
+    setNearbyStatus('idle');
+    setNearbyError(null);
+    setSortBy('distance-asc');
+    setCurrentView('buscar');
+    showToast({
+      message: `Mostrando anuncios a menos de ${radiusKm} km de ${center.label}.`,
+    });
+    return true;
   };
 
   const handleChangeNearbyRadius = (radiusKm: number) => {
@@ -6199,6 +6250,7 @@ export default function App() {
                 setCurrentView('buscar');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
+              onOpenHelp={() => openTourFor('filtros-preferidos', false)}
             />
           </div>
         ) : currentView === 'que-me-dira' ? (
@@ -6222,6 +6274,7 @@ export default function App() {
                 setCurrentView('buscar');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
+              onOpenHelp={() => openTourFor('que-me-dira', false)}
             />
           </div>
         ) : currentView === 'buscar' || !accountData ? (
@@ -6269,6 +6322,7 @@ export default function App() {
                   nearbyStatus={nearbyStatus}
                   nearbyError={nearbyError}
                   onRequestNearby={handleRequestNearby}
+                  onSelectManualNearby={handleSelectManualNearby}
                   onChangeNearbyRadius={handleChangeNearbyRadius}
                   onClearNearby={handleClearNearby}
                 />
@@ -6343,6 +6397,7 @@ export default function App() {
                     nearbyStatus={nearbyStatus}
                     nearbyError={nearbyError}
                     onRequestNearby={handleRequestNearby}
+                    onSelectManualNearby={handleSelectManualNearby}
                     onChangeNearbyRadius={handleChangeNearbyRadius}
                     onClearNearby={handleClearNearby}
                   />
@@ -7458,7 +7513,7 @@ export default function App() {
             neighborhood: draftFilters.neighborhoods.join('|'),
             price: `${draftFilters.minPrice}|${draftFilters.maxPrice}`,
             date: `${draftFilters.publicationDateFrom}|${draftFilters.publicationDateTo}`,
-            hideStatus: `${draftFilters.hideContacted}|${draftHideNoAnswer}|${draftFilters.hideDiscarded}|${draftFilters.hideUnavailable}|${draftHideRejected}|${draftFilters.onlyFavorites}`,
+            hideStatus: `${draftFilters.hideContacted}|${draftHideNoAnswer}|${draftFilters.hideDiscarded}|${draftFilters.hideUnavailable}|${draftHideRejected}|${Boolean(draftFilters.hideHiddenAgencies)}|${draftFilters.onlyFavorites}`,
             verification: `${Boolean(draftFilters.onlyVerified)}|${Boolean(draftFilters.onlyWhatsAppContactable)}|${Boolean(draftFilters.onlyOwnerReplies)}`,
             directSearch: `${draftFilters.phoneQuery}|${draftFilters.referenceQuery}|${draftFilters.ownerRepeatFilter}`,
             apply: String(tourApplyCount),

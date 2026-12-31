@@ -62,6 +62,7 @@ export const DEFAULT_FILTERS: FilterState = {
   hideUnavailable: false,
   hideNoAnswer: false,
   hideRejected: false,
+  hideHiddenAgencies: false,
   onlyVerified: false,
   onlyWhatsAppContactable: false,
   onlyOwnerReplies: false,
@@ -119,6 +120,8 @@ function normalizeFilters(raw: unknown): FilterState {
     ...normalizeHideStatusFilters(f),
     hideNoAnswer: typeof f.hideNoAnswer === 'boolean' ? f.hideNoAnswer : false,
     hideRejected: typeof f.hideRejected === 'boolean' ? f.hideRejected : false,
+    hideHiddenAgencies:
+      typeof f.hideHiddenAgencies === 'boolean' ? f.hideHiddenAgencies : false,
     onlyVerified: typeof f.onlyVerified === 'boolean' ? f.onlyVerified : false,
     onlyWhatsAppContactable:
       typeof f.onlyWhatsAppContactable === 'boolean'

@@ -35,6 +35,7 @@ export interface FilterFacetCounts {
   discarded: number;
   unavailable: number;
   rejected?: number;
+  hiddenAgencies?: number;
   favorites: number;
   ownerAll: number;
   ownerUnique: number;
@@ -90,6 +91,7 @@ interface FilterSidebarProps {
   nearbyStatus?: 'idle' | 'locating' | 'error';
   nearbyError?: string | null;
   onRequestNearby?: (radiusKm?: number) => void;
+  onSelectManualNearby?: (zoneQuery: string, radiusKm?: number) => boolean | void;
   onChangeNearbyRadius?: (radiusKm: number) => void;
   onClearNearby?: () => void;
 }
@@ -402,6 +404,7 @@ export function FilterSidebar({
   nearbyStatus = 'idle',
   nearbyError = null,
   onRequestNearby,
+  onSelectManualNearby,
   onChangeNearbyRadius,
   onClearNearby,
 }: FilterSidebarProps) {
@@ -409,6 +412,9 @@ export function FilterSidebar({
   const [openDate, setOpenDate] = useState(true);
   const [saveFormOpen, setSaveFormOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
+  const [manualZoneOpen, setManualZoneOpen] = useState(false);
+  const [manualZoneInput, setManualZoneInput] = useState('');
+  const [manualZoneError, setManualZoneError] = useState<string | null>(null);
   const prevTourFilterRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -460,6 +466,7 @@ export function FilterSidebar({
       draftFilters.hideContacted ||
       draftHideNoAnswer ||
       draftHideRejected ||
+      draftFilters.hideHiddenAgencies ||
       draftFilters.hideDiscarded ||
       draftFilters.hideUnavailable ||
       draftFilters.onlyVerified ||
@@ -676,6 +683,95 @@ export function FilterSidebar({
               <p className="text-[10.5px] font-semibold leading-snug text-[#b91c1c]">
                 {nearbyError}
               </p>
+            )}
+            {onSelectManualNearby && (
+              <div className="space-y-1.5 border-t border-[#bae6fd] pt-1.5">
+                {!(manualZoneOpen || Boolean(nearbyError)) ? (
+                  <button
+                    type="button"
+                    data-testid="filters-nearby-manual-toggle"
+                    onClick={() => setManualZoneOpen(true)}
+                    className="w-full text-left text-[10.5px] font-bold text-[#0073b7] hover:underline"
+                  >
+                    ¿No te pide permiso GPS? Elegir ciudad o barrio
+                  </button>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const clean = manualZoneInput.trim();
+                      if (!clean) {
+                        setManualZoneError('Escribe o elige una ciudad o barrio.');
+                        return;
+                      }
+                      const ok = onSelectManualNearby(
+                        clean,
+                        nearbyFilter?.radiusKm ?? 5
+                      );
+                      if (ok === false) {
+                        setManualZoneError(
+                          'No encontramos esa zona en el listado actual. Prueba con otra ciudad o barrio.'
+                        );
+                      } else {
+                        setManualZoneError(null);
+                        setManualZoneOpen(false);
+                      }
+                    }}
+                    className="space-y-1.5"
+                  >
+                    <label className="block text-[10.5px] font-bold text-[#0c4a6e]">
+                      Usar ciudad o barrio como centro (sin permiso GPS):
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        list={
+                          isMobileDrawer
+                            ? 'nearby-zone-options-mobile'
+                            : 'nearby-zone-options-desktop'
+                        }
+                        data-testid="filters-nearby-manual-input"
+                        value={manualZoneInput}
+                        onChange={(e) => {
+                          setManualZoneInput(e.target.value);
+                          if (manualZoneError) setManualZoneError(null);
+                        }}
+                        placeholder="Ej: València, Russafa, Madrid…"
+                        className="h-8 min-w-0 flex-1 rounded-lg border border-[#7dd3fc] bg-white px-2 text-[11px] text-[#0f2342] placeholder:text-[#94a3b8] focus:border-[#0073b7] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        data-testid="filters-nearby-manual-submit"
+                        className="h-8 shrink-0 rounded-lg bg-[#0c4a6e] px-2.5 text-[11px] font-bold text-white hover:bg-[#082f49]"
+                      >
+                        Usar
+                      </button>
+                    </div>
+                    <datalist
+                      id={
+                        isMobileDrawer
+                          ? 'nearby-zone-options-mobile'
+                          : 'nearby-zone-options-desktop'
+                      }
+                    >
+                      {cities.slice(0, 80).map((c) => (
+                        <option key={`c-${c}`} value={c} />
+                      ))}
+                      {neighborhoods.slice(0, 80).map((n) => (
+                        <option key={`n-${n}`} value={n} />
+                      ))}
+                      {provinces.slice(0, 40).map((p) => (
+                        <option key={`p-${p}`} value={p} />
+                      ))}
+                    </datalist>
+                    {manualZoneError && (
+                      <p className="text-[10px] font-semibold text-[#b91c1c]">
+                        {manualZoneError}
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -1042,7 +1138,7 @@ export function FilterSidebar({
         </div>
 
         {/* Visibilidad de anuncios gestionados */}
-        <fieldset className="rounded-lg border border-[#d6dee8] bg-[#f8fafc] p-3">
+        <fieldset className="min-w-0 w-full rounded-lg border border-[#d6dee8] bg-[#f8fafc] p-3">
           <legend className="sr-only">
             Ocultar anuncios por estado
           </legend>
@@ -1150,6 +1246,34 @@ export function FilterSidebar({
                 )}
               </label>
             )}
+
+            <label
+              data-tour="filter-hide-hidden-agency"
+              data-testid="filter-hide-hidden-agency"
+              className="flex cursor-pointer items-start justify-between gap-2 text-xs font-bold tracking-wide text-[#0f2342] select-none rounded px-0.5"
+            >
+              <span className="flex min-w-0 flex-1 items-start gap-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(draftFilters.hideHiddenAgencies)}
+                  onChange={(e) =>
+                    onChange({
+                      ...draftFilters,
+                      hideHiddenAgencies: e.target.checked,
+                    })
+                  }
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#9aa9bc] accent-[#0f2342]"
+                />
+                <span className="min-w-0 break-words leading-tight">
+                  OCULTAR INMOBILIARIA ENCUBIERTA
+                </span>
+              </span>
+              {facetCounts && (
+                <span className="shrink-0 text-xs font-bold text-[#475569] tabular-nums">
+                  ({facetCounts.hiddenAgencies ?? 0})
+                </span>
+              )}
+            </label>
 
             <div className="border-t border-[#e2e8f0] pt-2.5">
               <label data-tour="filter-only-favorites" className="flex cursor-pointer items-center justify-between gap-2 text-xs font-bold tracking-wide text-[#0f2342] select-none rounded px-0.5">

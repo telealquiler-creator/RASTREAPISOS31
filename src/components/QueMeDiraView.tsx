@@ -57,6 +57,7 @@ import {
 import { downloadQueMeDiraXlsx, printQueMeDiraSheet } from '../lib/queMeDiraExport';
 import { QueMeDiraOptionsPanel } from './QueMeDiraOptionsPanel';
 import { QueMeDiraHistoryTab } from './QueMeDiraHistoryTab';
+import { SectionHelpButton } from './SectionHelpButton';
 import type { ResolveBetExtras } from './QueMeDiraListingWidget';
 
 interface QueMeDiraViewProps {
@@ -87,6 +88,7 @@ interface QueMeDiraViewProps {
   onAddMasterQuestion: (question: QueMeDiraQuestion) => void;
   onDeleteCustomMasterQuestion: (id: string) => void;
   onBackToSearch: () => void;
+  onOpenHelp?: () => void;
 }
 
 export function QueMeDiraView({
@@ -105,6 +107,7 @@ export function QueMeDiraView({
   onAddMasterQuestion,
   onDeleteCustomMasterQuestion,
   onBackToSearch,
+  onOpenHelp,
 }: QueMeDiraViewProps) {
   const [activeTab, setActiveTab] = useState<
     'plantilla' | 'apuestas' | 'historico' | 'opciones' | 'estadisticas' | 'admin'
@@ -338,7 +341,7 @@ export function QueMeDiraView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-[260px] flex-1">
           <button
             type="button"
             onClick={onBackToSearch}
@@ -358,23 +361,32 @@ export function QueMeDiraView({
           </p>
         </div>
 
-        <button
-          type="button"
-          data-testid="qmd-global-toggle-btn"
-          onClick={() => onSetEnabled(!(userState.enabled === true))}
-          className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-extrabold shadow-xs transition-colors ${
-            userState.enabled === true
-              ? 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-              : 'bg-[#ff4d36] text-white hover:bg-[#e63e28]'
-          }`}
-        >
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>
-            {userState.enabled === true
-              ? 'Activado en todos los anuncios · Desactivar'
-              : 'Activar juego en todos los anuncios'}
-          </span>
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pt-5">
+          {onOpenHelp && (
+            <SectionHelpButton
+              tourId="que-me-dira"
+              onClick={onOpenHelp}
+              label="Recorrido del juego"
+            />
+          )}
+          <button
+            type="button"
+            data-testid="qmd-global-toggle-btn"
+            onClick={() => onSetEnabled(!(userState.enabled === true))}
+            className={`inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-extrabold shadow-xs transition-colors ${
+              userState.enabled === true
+                ? 'border border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                : 'bg-[#ff4d36] text-white hover:bg-[#e63e28]'
+            }`}
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>
+              {userState.enabled === true
+                ? 'Activado en todos los anuncios · Desactivar'
+                : 'Activar juego en todos los anuncios'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* RAS Counter Cards (aligned height & numbers) */}

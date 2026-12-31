@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { SavedFilterPreset } from '../types';
 import { buildSavedFilterSummary } from '../lib/savedFilters';
+import { SectionHelpButton } from './SectionHelpButton';
 
 interface SavedFiltersViewProps {
   savedFilters: SavedFilterPreset[];
@@ -19,6 +20,7 @@ interface SavedFiltersViewProps {
   onRenamePreset: (id: string, nextName: string) => void;
   onDeletePreset: (id: string) => void;
   onBackToSearch: () => void;
+  onOpenHelp?: () => void;
 }
 
 export function SavedFiltersView({
@@ -27,6 +29,7 @@ export function SavedFiltersView({
   onRenamePreset,
   onDeletePreset,
   onBackToSearch,
+  onOpenHelp,
 }: SavedFiltersViewProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
@@ -63,14 +66,23 @@ export function SavedFiltersView({
             Aplica con un clic tus búsquedas guardadas (incluyendo precio, zona y radio GPS si lo activaste).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onBackToSearch}
-          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0f2342] px-4 text-xs font-bold text-white transition-colors hover:bg-[#193561]"
-        >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          <span>Crear nuevo filtro</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {onOpenHelp && (
+            <SectionHelpButton
+              tourId="filtros-preferidos"
+              onClick={onOpenHelp}
+              label="Ver recorrido"
+            />
+          )}
+          <button
+            type="button"
+            onClick={onBackToSearch}
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0f2342] px-4 text-xs font-bold text-white transition-colors hover:bg-[#193561]"
+          >
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <span>Crear nuevo filtro</span>
+          </button>
+        </div>
       </div>
 
       {savedFilters.length === 0 ? (

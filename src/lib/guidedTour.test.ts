@@ -61,6 +61,11 @@ test('resolveContextualTourId picks the exact minirecorrido for views and overla
   assert.equal(resolveContextualTourId('contactar'), 'cuenta');
   assert.equal(resolveContextualTourId('verificador'), 'verificador');
   assert.equal(resolveContextualTourId('crm'), 'crm');
+  assert.equal(resolveContextualTourId('filtros-preferidos'), 'filtros-preferidos');
+  assert.equal(resolveContextualTourId('que-me-dira'), 'que-me-dira');
+  assert.equal(resolveContextualTourId('certificado'), 'guias-recursos');
+  assert.equal(resolveContextualTourId('historia'), 'guias-recursos');
+  assert.equal(resolveContextualTourId('guias'), 'guias-recursos');
 });
 
 test('resolveTourRole and role-based orders differentiate guest, freemium, premium, verifier, partner, and admin', () => {
@@ -74,24 +79,30 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
 
   assert.deepEqual(getFullTourOrderForRole('freemium'), [
     'filtros',
+    'filtros-preferidos',
     'listados',
     'anuncio',
+    'que-me-dira',
     'agenda',
     'tienda',
     'carrito',
     'pago',
+    'guias-recursos',
     'cuenta',
   ]);
   assert.deepEqual(getFullTourOrderForRole('verificador'), [
     'filtros',
+    'filtros-preferidos',
     'listados',
     'anuncio',
+    'que-me-dira',
     'verificador',
     'agenda',
     'cuenta',
   ]);
   assert.deepEqual(getFullTourOrderForRole('distribuidor'), [
     'filtros',
+    'filtros-preferidos',
     'listados',
     'anuncio',
     'agenda',
@@ -100,12 +111,15 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
   ]);
   assert.deepEqual(getFullTourOrderForRole('admin'), [
     'filtros',
+    'filtros-preferidos',
     'listados',
     'anuncio',
+    'que-me-dira',
     'agenda',
     'tienda',
     'carrito',
     'pago',
+    'guias-recursos',
     'cuenta',
     'verificador',
     'crm',
@@ -116,18 +130,25 @@ test('resolveTourRole and role-based orders differentiate guest, freemium, premi
     partnerCatalog.find((t) => t.id === 'cuenta')?.description || '',
     /cobros/i
   );
+  assert.match(
+    partnerCatalog.find((t) => t.id === 'que-me-dira')?.description || '',
+    /Captaci[oó]n/i
+  );
   assert.ok(partnerCatalog.some((t) => t.id === 'listados' && t.label === 'Listados'));
 });
 
 test('full client tour includes Referencia, Informe, Pago, Mi cuenta sections, and dynamic prices without credits leak', () => {
   assert.deepEqual(FULL_TOUR_ORDER, [
     'filtros',
+    'filtros-preferidos',
     'listados',
     'anuncio',
+    'que-me-dira',
     'agenda',
     'tienda',
     'carrito',
     'pago',
+    'guias-recursos',
     'cuenta',
   ]);
 
@@ -282,6 +303,7 @@ test('exhaustive step-by-step coverage for filtros, anuncio, and tienda', () => 
     'filtros-ocultar-descartados',
     'filtros-ocultar-no-disponible',
     'filtros-ocultar-me-rechaza',
+    'filtros-ocultar-inmobiliaria-encubierta',
     'filtros-solo-favoritos',
     'filtros-solo-verificados',
     'filtros-solo-whatsapp',
@@ -292,6 +314,8 @@ test('exhaustive step-by-step coverage for filtros, anuncio, and tienda', () => 
     'filtros-boton-aplicar',
     'filtros-boton-ocultar',
     'filtros-boton-limpiar',
+    'filtros-guardar-preferidos',
+    'filtros-cerca-de-mi',
   ]) {
     assert.ok(filtros.some((s) => s.id === id), `Missing filtros step ${id}`);
   }
@@ -574,4 +598,31 @@ test('listados tour covers Lista 1, Lista 2, actions bar, Notas, and Mapa; anunc
   );
   assert.ok(anuncioList1.some((s) => s.id === 'anuncio-zona'));
   assert.ok(anuncioList2.some((s) => s.id === 'anuncio-reportes'));
+});
+
+test('new tours cover filtros-preferidos, que-me-dira (v2 + Histórico 100), and guias-recursos', () => {
+  const pref = getGuidedTourStepsForId('filtros-preferidos', {
+    plan: 'freemium',
+    role: 'freemium',
+  });
+  assert.equal(pref.length, 4);
+  assert.ok(pref.some((s) => s.id === 'filtros-pref-guardar'));
+  assert.ok(pref.some((s) => s.id === 'filtros-pref-panel' && s.ensureView === 'filtros-preferidos'));
+
+  const qmd = getGuidedTourStepsForId('que-me-dira', {
+    plan: 'premium',
+    role: 'premium',
+  });
+  assert.equal(qmd.length, 8);
+  assert.ok(qmd.some((s) => s.id === 'qmd-tour-categorias'));
+  assert.ok(qmd.some((s) => s.id === 'qmd-tour-historico'));
+  assert.ok(qmd.some((s) => s.id === 'qmd-tour-descargas'));
+
+  const recursos = getGuidedTourStepsForId('guias-recursos', {
+    plan: 'premium',
+    role: 'premium',
+  });
+  assert.equal(recursos.length, 5);
+  assert.ok(recursos.some((s) => s.id === 'recursos-certificado' && s.ensureView === 'certificado'));
+  assert.ok(recursos.some((s) => s.id === 'recursos-guias-premium' && s.ensureView === 'guias'));
 });

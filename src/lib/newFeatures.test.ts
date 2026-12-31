@@ -8,6 +8,7 @@ import {
 import {
   getListingDistanceFromPointKm,
   isListingWithinNearby,
+  resolveManualNearbyCenter,
 } from './nearbySearch';
 import {
   AGE_RANGE_OPTIONS,
@@ -117,6 +118,13 @@ test('nearbySearch filters listings by radius accurately', () => {
     }),
     false
   );
+
+  // Manual zone fallback works case/accent-insensitively across neighborhood, city, and province
+  const manualCenter = resolveManualNearbyCenter('valencia', [closeListing, farListing]);
+  assert.ok(manualCenter && manualCenter.label === 'València');
+  const barrioCenter = resolveManualNearbyCenter('russafa', [closeListing, farListing]);
+  assert.ok(barrioCenter && barrioCenter.label === 'Russafa');
+  assert.equal(resolveManualNearbyCenter('zona-inexistente', [closeListing, farListing]), null);
 });
 
 test('parseLocalLupaCommand detects nearby radius, saved filters and Qué me dirá game', () => {

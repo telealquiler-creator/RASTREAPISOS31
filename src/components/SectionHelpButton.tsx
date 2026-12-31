@@ -11,12 +11,15 @@ interface SectionHelpButtonProps {
 
 const SECTION_TITLES: Record<TourId, string> = {
   filtros: 'Ayuda de Filtros',
+  'filtros-preferidos': 'Ayuda de Filtros guardados',
   listados: 'Ayuda de Listados',
   anuncio: 'Ayuda de Anuncios',
+  'que-me-dira': 'Ayuda de Juego ¿Qué me dirá?',
   agenda: 'Ayuda de Agenda',
   tienda: 'Ayuda de Tienda',
   carrito: 'Ayuda de Carrito',
   pago: 'Ayuda de Pago',
+  'guias-recursos': 'Ayuda de Guías y recursos',
   cuenta: 'Ayuda de Mi cuenta',
   verificador: 'Ayuda de Verificador',
   crm: 'Ayuda de CRM',

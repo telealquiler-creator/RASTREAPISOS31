@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
+  Bookmark,
+  BookOpen,
   CalendarPlus,
   CheckCircle2,
   Clock,
@@ -19,6 +21,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   SlidersHorizontal,
+  Trophy,
   UserCircle,
   Users,
   Volume2,
@@ -79,12 +82,15 @@ const TOUR_ICON_META: Record<
   { Icon: typeof Compass; iconBgClass: string }
 > = {
   filtros: { Icon: SlidersHorizontal, iconBgClass: 'bg-[#0f2342] text-white' },
+  'filtros-preferidos': { Icon: Bookmark, iconBgClass: 'bg-[#2563eb] text-white' },
   listados: { Icon: LayoutList, iconBgClass: 'bg-[#0284c7] text-white' },
   anuncio: { Icon: Home, iconBgClass: 'bg-[#ff4d36] text-white' },
+  'que-me-dira': { Icon: Trophy, iconBgClass: 'bg-[#d97706] text-white' },
   agenda: { Icon: CalendarPlus, iconBgClass: 'bg-[#0f766e] text-white' },
   tienda: { Icon: ShoppingBag, iconBgClass: 'bg-[#b45309] text-white' },
   carrito: { Icon: ShoppingCart, iconBgClass: 'bg-[#4f46e5] text-white' },
   pago: { Icon: CreditCard, iconBgClass: 'bg-[#334155] text-white' },
+  'guias-recursos': { Icon: BookOpen, iconBgClass: 'bg-[#059669] text-white' },
   cuenta: { Icon: UserCircle, iconBgClass: 'bg-[#0073b7] text-white' },
   verificador: { Icon: ShieldCheck, iconBgClass: 'bg-[#0b7a4b] text-white' },
   crm: { Icon: Users, iconBgClass: 'bg-[#7c3aed] text-white' },

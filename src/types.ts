@@ -104,6 +104,7 @@ export interface FilterState {
   hideUnavailable: boolean;
   hideNoAnswer?: boolean;
   hideRejected?: boolean;
+  hideHiddenAgencies?: boolean;
   onlyVerified?: boolean;
   onlyWhatsAppContactable?: boolean;
   onlyOwnerReplies?: boolean;

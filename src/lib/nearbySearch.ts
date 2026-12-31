@@ -44,3 +44,71 @@ export function buildNearbyDistanceMap(
 export function formatNearbyBadge(distanceKm: number): string {
   return `A ${formatDistanceKm(distanceKm)}`;
 }
+
+function normalizeZoneText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+export function resolveManualNearbyCenter(
+  query: string,
+  listings: ReadonlyArray<
+    Pick<PropertyListing, 'id' | 'reference' | 'neighborhood' | 'city' | 'province'>
+  >
+): { lat: number; lng: number; label: string } | null {
+  const needle = normalizeZoneText(query);
+  if (!needle) return null;
+
+  const exactNeighborhood = listings.find(
+    (l) => l.neighborhood && normalizeZoneText(l.neighborhood) === needle
+  );
+  if (exactNeighborhood) {
+    const coords = resolveListingCoords(exactNeighborhood);
+    return {
+      lat: coords.lat,
+      lng: coords.lng,
+      label: exactNeighborhood.neighborhood || exactNeighborhood.city,
+    };
+  }
+
+  const exactCity = listings.find(
+    (l) => l.city && normalizeZoneText(l.city) === needle
+  );
+  if (exactCity) {
+    const coords = resolveListingCoords(exactCity);
+    return { lat: coords.lat, lng: coords.lng, label: exactCity.city };
+  }
+
+  const exactProvince = listings.find(
+    (l) => l.province && normalizeZoneText(l.province) === needle
+  );
+  if (exactProvince) {
+    const coords = resolveListingCoords(exactProvince);
+    return { lat: coords.lat, lng: coords.lng, label: exactProvince.province };
+  }
+
+  const partialMatch = listings.find((l) => {
+    const combined = normalizeZoneText(
+      `${l.neighborhood || ''} ${l.city || ''} ${l.province || ''}`
+    );
+    return combined.includes(needle);
+  });
+  if (partialMatch) {
+    const coords = resolveListingCoords(partialMatch);
+    const label =
+      normalizeZoneText(partialMatch.neighborhood || '').includes(needle) &&
+      partialMatch.neighborhood
+        ? partialMatch.neighborhood
+        : normalizeZoneText(partialMatch.city || '').includes(needle) &&
+          partialMatch.city
+        ? partialMatch.city
+        : partialMatch.province || partialMatch.city;
+    return { lat: coords.lat, lng: coords.lng, label };
+  }
+
+  return null;
+}
+

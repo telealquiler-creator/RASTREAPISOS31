@@ -13,12 +13,15 @@ export type TourRoleContext =
 
 export type TourId =
   | 'filtros'
+  | 'filtros-preferidos'
   | 'listados'
   | 'anuncio'
+  | 'que-me-dira'
   | 'agenda'
   | 'tienda'
   | 'carrito'
   | 'pago'
+  | 'guias-recursos'
   | 'cuenta'
   | 'verificador'
   | 'crm';
@@ -129,12 +132,15 @@ export interface SavedTourState {
 /** Standard ordered walkthrough for client accounts (Freemium / Guest / Premium). */
 export const FULL_TOUR_ORDER: readonly TourId[] = [
   'filtros',
+  'filtros-preferidos',
   'listados',
   'anuncio',
+  'que-me-dira',
   'agenda',
   'tienda',
   'carrito',
   'pago',
+  'guias-recursos',
   'cuenta',
 ];
 
@@ -169,21 +175,41 @@ export function getFullTourOrderForRole(role: TourRoleContext): readonly TourId[
     case 'admin':
       return [
         'filtros',
+        'filtros-preferidos',
         'listados',
         'anuncio',
+        'que-me-dira',
         'agenda',
         'tienda',
         'carrito',
         'pago',
+        'guias-recursos',
         'cuenta',
         'verificador',
         'crm',
       ];
     case 'verificador':
-      return ['filtros', 'listados', 'anuncio', 'verificador', 'agenda', 'cuenta'];
+      return [
+        'filtros',
+        'filtros-preferidos',
+        'listados',
+        'anuncio',
+        'que-me-dira',
+        'verificador',
+        'agenda',
+        'cuenta',
+      ];
     case 'distribuidor':
     case 'afiliado':
-      return ['filtros', 'listados', 'anuncio', 'agenda', 'crm', 'cuenta'];
+      return [
+        'filtros',
+        'filtros-preferidos',
+        'listados',
+        'anuncio',
+        'agenda',
+        'crm',
+        'cuenta',
+      ];
     case 'guest':
     case 'freemium':
     case 'premium':
@@ -197,7 +223,13 @@ const BASE_TOUR_DEFINITIONS: Record<TourId, TourDefinition> = {
     id: 'filtros',
     label: 'Filtros y Mapa',
     shortLabel: 'Filtros',
-    description: 'Paso a paso desde Tipo de operación (Alquiler/Venta) hasta la barra Lista 1 / Lista 2 / Mapa.',
+    description: 'Paso a paso desde Tipo de operación (Alquiler/Venta), Guardar filtros y Cerca de mí hasta la barra Lista 1 / Lista 2 / Mapa.',
+  },
+  'filtros-preferidos': {
+    id: 'filtros-preferidos',
+    label: 'Mis filtros preferidos y Cerca de mí',
+    shortLabel: 'Filtros guardados',
+    description: 'Cómo guardar búsquedas con nombre, aplicarlas en 1 clic, renombrarlas y buscar por radio GPS en km.',
   },
   listados: {
     id: 'listados',
@@ -210,6 +242,12 @@ const BASE_TOUR_DEFINITIONS: Record<TourId, TourDefinition> = {
     label: 'Panel Anuncios',
     shortLabel: 'Anuncios',
     description: 'Adaptado a Lista 1 y Lista 2: dirección con portal, mapa, fotos, barra de acciones, Notas, informe y estados.',
+  },
+  'que-me-dira': {
+    id: 'que-me-dira',
+    label: 'Juego ¿QUÉ ME DIRÁ? (RAS)',
+    shortLabel: '¿Qué me dirá?',
+    description: 'Predicciones con RAS por tipo de inmueble y Captación, apuesta rápida, duelo ciego 60 s, Histórico de 100 anuncios y Excel/PDF.',
   },
   agenda: {
     id: 'agenda',
@@ -234,6 +272,12 @@ const BASE_TOUR_DEFINITIONS: Record<TourId, TourDefinition> = {
     label: 'Pago y tarjeta',
     shortLabel: 'Pago',
     description: 'Cómo pagar con tarjeta, PayPal o Bizum y completar la factura.',
+  },
+  'guias-recursos': {
+    id: 'guias-recursos',
+    label: 'Guías, Certificado y Recursos',
+    shortLabel: 'Guías y recursos',
+    description: 'Certificado de Solvencia, Historia de…, FAQ´S inmobiliarias (44), Blogs (17), Guías Premium (55) y FAQS de aplicación.',
   },
   cuenta: {
     id: 'cuenta',
@@ -264,6 +308,13 @@ export function getTourCatalogForRole(role: TourRoleContext): TourDefinition[] {
     role === 'verificador' || role === 'distribuidor' || role === 'afiliado';
   return getFullTourOrderForRole(role).map((id) => {
     const def = BASE_TOUR_DEFINITIONS[id];
+    if (id === 'que-me-dira' && role === 'verificador') {
+      return {
+        ...def,
+        description:
+          'Incluye el modo Captación (26 preguntas, 6 secciones, objeción estrella y ganchos), duelo ciego 60 s, Histórico de 100 anuncios y Excel/PDF.',
+      };
+    }
     if (id === 'cuenta' && isPartner) {
       return {
         ...def,
@@ -288,6 +339,17 @@ export function resolveContextualTourId(
   if (opts?.checkoutModalOpen) return 'pago';
   if (opts?.cartDrawerOpen) return 'carrito';
   switch (view) {
+    case 'filtros-preferidos':
+      return 'filtros-preferidos';
+    case 'que-me-dira':
+      return 'que-me-dira';
+    case 'certificado':
+    case 'historia':
+    case 'faq':
+    case 'blogs':
+    case 'guias':
+    case 'asesoria-ia':
+      return 'guias-recursos';
     case 'tienda':
       return 'tienda';
     case 'visitas':
@@ -1033,6 +1095,26 @@ export function getGuidedTourStepsForId(
             autoPlayMs: 3200,
           },
           {
+            id: 'filtros-ocultar-inmobiliaria-encubierta',
+            tourId: 'filtros',
+            badge: 'Nuevo',
+            title: 'Ocultar INMOBILIARIA ENCUBIERTA',
+            summary:
+              'Esconde los anuncios cuyos teléfonos o fichas hayas marcado en tu lista negra como inmobiliaria encubierta.',
+            howTo: 'Márcala para centrarte solo en particulares reales.',
+            bullets: [
+              'Puedes revisarlos o gestionarlos en Mi cuenta → Son inmobiliaria/s encubiertas.',
+            ],
+            targetSelector: '[data-tour="filter-hide-hidden-agency"]',
+            ensureView: 'buscar',
+            ensureDesktopFiltersOpen: true,
+            openMobileFilters: true,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'right',
+            autoPlayMs: 3300,
+          },
+          {
             id: 'filtros-solo-favoritos',
             tourId: 'filtros',
             badge: '',
@@ -1236,6 +1318,48 @@ export function getGuidedTourStepsForId(
             autoPlayMs: 3400,
           },
           {
+            id: 'filtros-guardar-preferidos',
+            tourId: 'filtros',
+            badge: 'Nuevo',
+            title: 'Guardar filtros y abrir Mis filtros',
+            summary:
+              'Guarda tu combinación actual (operación, zona, precio y radio GPS) con un nombre corto para reutilizarla en un solo clic.',
+            howTo: 'Pulsa «Guardar filtros», escribe un nombre como «Hab. Benimaclet < 450 €» y recupéralo después en «Mis (N)» o en Mi cuenta → Mis filtros preferidos.',
+            bullets: [
+              'Ideal si vigilas varias zonas o presupuestos distintos.',
+              'El contador «Mis (N)» indica cuántas búsquedas tienes guardadas.',
+            ],
+            targetSelector: '[data-testid="filters-save-toggle-btn"]',
+            ensureView: 'buscar',
+            ensureDesktopFiltersOpen: true,
+            openMobileFilters: true,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'right',
+            autoPlayMs: 3800,
+          },
+          {
+            id: 'filtros-cerca-de-mi',
+            tourId: 'filtros',
+            badge: 'Nuevo',
+            title: 'Buscar cerca de mí (radio GPS en km)',
+            summary:
+              'Activa tu ubicación aproximada para mostrar únicamente anuncios dentro del radio que elijas alrededor de ti.',
+            howTo: 'Pulsa «Buscar cerca de mí», acepta el permiso del navegador y selecciona los kilómetros de distancia.',
+            bullets: [
+              'Puedes actualizar tu posición o quitar el radio en cualquier momento.',
+              'Se guarda también si creas un filtro preferido.',
+            ],
+            targetSelector: '[data-testid="filters-nearby-btn"]',
+            ensureView: 'buscar',
+            ensureDesktopFiltersOpen: true,
+            openMobileFilters: true,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'right',
+            autoPlayMs: 3700,
+          },
+          {
             id: 'filtros-vista-mapa',
             tourId: 'filtros',
             badge: 'Actualizado',
@@ -1258,6 +1382,96 @@ export function getGuidedTourStepsForId(
           },
         ],
         'Filtros'
+      );
+
+    case 'filtros-preferidos':
+      return renumberBadges(
+        [
+          {
+            id: 'filtros-pref-guardar',
+            tourId: 'filtros-preferidos',
+            badge: '',
+            title: 'Guardar tu búsqueda actual en 2 segundos',
+            summary:
+              'Justo debajo de «Aplicar / Ocultar / Limpiar» tienes el botón «Guardar filtros» para conservar cualquier combinación que marques.',
+            howTo: 'Configura operación, zona, precio o extras, pulsa «Guardar filtros», escribe un nombre y confirma.',
+            bullets: [
+              'También guarda si activaste «Solo verificados» o un radio GPS «Cerca de mí».',
+              'Así no tienes que repetir los mismos filtros cada día.',
+            ],
+            targetSelector: '[data-testid="filters-save-toggle-btn"]',
+            ensureView: 'buscar',
+            ensureDesktopFiltersOpen: true,
+            openMobileFilters: true,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'right',
+            autoPlayMs: 3900,
+          },
+          {
+            id: 'filtros-pref-gps',
+            tourId: 'filtros-preferidos',
+            badge: '',
+            title: 'Combinar con «Buscar cerca de mí»',
+            summary:
+              'Antes de guardar, puedes fijar un radio en kilómetros desde tu ubicación actual para recibir solo anuncios cercanos.',
+            howTo: 'Pulsa «Buscar cerca de mí» y elige el radio en km que te interese.',
+            bullets: [
+              'Funciona tanto en móvil como en ordenador con geolocalización.',
+              'El radio elegido queda guardado dentro del filtro preferido.',
+            ],
+            targetSelector: '[data-testid="filters-nearby-btn"]',
+            ensureView: 'buscar',
+            ensureDesktopFiltersOpen: true,
+            openMobileFilters: true,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'right',
+            autoPlayMs: 3800,
+          },
+          {
+            id: 'filtros-pref-acceso',
+            tourId: 'filtros-preferidos',
+            badge: '',
+            title: 'Acceso rápido desde «Mis (N)»',
+            summary:
+              'A la derecha de «Guardar filtros» ves el contador «Mis (N)» para abrir al instante todos tus filtros guardados.',
+            howTo: 'Pulsa «Mis (N)» o entra desde Mi cuenta → Mis filtros preferidos.',
+            bullets: [
+              'Muestra el resumen claro de operación, inmueble, barrio, precio y radio.',
+              'Sincronizado con tu sesión para tenerlos siempre a mano.',
+            ],
+            targetSelector: '[data-testid="filters-open-saved-btn"]',
+            ensureView: 'buscar',
+            ensureDesktopFiltersOpen: true,
+            openMobileFilters: true,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'right',
+            autoPlayMs: 3700,
+          },
+          {
+            id: 'filtros-pref-panel',
+            tourId: 'filtros-preferidos',
+            badge: '',
+            title: 'Aplicar en 1 clic, renombrar o eliminar',
+            summary:
+              'En «Mis filtros preferidos» ves cada búsqueda en formato tarjeta con sus etiquetas resumidas y acciones directas.',
+            howTo: 'Pulsa «Aplicar» para volver al listado ya filtrado, el lápiz para renombrar o la papelera para borrar.',
+            bullets: [
+              'Puedes crear tantos filtros como necesites (alquiler, compra, inversión, zonas).',
+              'Desde «Crear nuevo filtro» vuelves directamente al buscador.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'filtros-preferidos',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4200,
+          },
+        ],
+        'Filtros guardados'
       );
 
     case 'listados':
@@ -3117,6 +3331,279 @@ export function getGuidedTourStepsForId(
             : []),
         ],
         role === 'admin' ? 'CRM Admin' : 'CRM'
+      );
+
+    case 'que-me-dira':
+      return renumberBadges(
+        [
+          {
+            id: 'qmd-tour-activar',
+            tourId: 'que-me-dira',
+            badge: '',
+            title: 'Activar o desactivar el juego en todos los anuncios',
+            summary:
+              'Con «¿QUÉ ME DIRÁ?» predices qué te responderá el propietario antes de escribirle o llamarle apostando RAS (la moneda del juego).',
+            howTo: 'Usa este interruptor global para activar la ficha rápida dentro de cada anuncio, o desactivarlo cuando prefieras.',
+            bullets: [
+              'También puedes entrar siempre desde Mi cuenta → Juego ¿QUÉ ME DIRÁ? (RAS).',
+              'Al lado del menú ves tu saldo actualizado de RAS disponibles.',
+            ],
+            targetSelector: '[data-testid="qmd-global-toggle-btn"]',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4100,
+          },
+          {
+            id: 'qmd-tour-saldo',
+            tourId: 'que-me-dira',
+            badge: '',
+            title: 'Saldo RAS disponibles, asignados y balance',
+            summary:
+              'Los 4 marcadores superiores muestran cuántos RAS tienes listos para apostar, los asignados según tu plan, los que están en juego y el balance neto resuelto.',
+            howTo: 'Cada apuesta bloquea temporalmente sus RAS hasta que resuelves la respuesta real del propietario.',
+            bullets: [
+              'Los aciertos suman según cuota de dificultad (básica x1, media x2, alta x3).',
+              'Las respuestas marcadas como «Nula» devuelven la apuesta con balance 0.',
+            ],
+            targetSelector: '[data-testid="qmd-available-ras"]',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4100,
+          },
+          {
+            id: 'qmd-tour-categorias',
+            tourId: 'que-me-dira',
+            badge: '',
+            title: '11 tipos de inmueble y modo Captación (26 preguntas)',
+            summary:
+              'Cada tipo de anuncio (Habitación, Vivienda, Venta, Garaje, Local, Oficina, Nave, Trastero, Terreno, Edificio y Captación) tiene su propia batería de preguntas y plantillas.',
+            howTo: 'Selecciona una categoría en «Preguntas por tipo» para crear tu plantilla por defecto o guardar varias combinaciones.',
+            bullets: [
+              'Captación incluye 6 secciones: primer choque, motivación, precio, visita/encargo, objeción estrella y gancho que funciona.',
+              'Diferencia claramente «no quiere agencias» de «no quiere exclusividad».',
+            ],
+            targetSelector: 'main',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4600,
+          },
+          {
+            id: 'qmd-tour-apuesta-rapida',
+            tourId: 'que-me-dira',
+            badge: 'v2',
+            title: 'Apuesta rápida, alerta de contradicción y máx. RAS/riesgo',
+            summary:
+              'Dentro de cada anuncio puedes marcar tus predicciones ágilmente, detectar al instante parejas contradictorias y ver cuánto puedes ganar o arriesgar antes de contactar.',
+            howTo: 'Elige canal (WhatsApp/Llamada 24 h, Portal 48 h), revisa el resumen de «Máx. ganancia / Riesgo máx.» y confirma la apuesta.',
+            bullets: [
+              'Evita marcar a la vez opciones excluyentes (como SÍ responde y NO responde).',
+              'La apuesta estrella «All-In» duplica tanto la ganancia como el riesgo.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4500,
+          },
+          {
+            id: 'qmd-tour-opciones',
+            tourId: 'que-me-dira',
+            badge: 'Pro',
+            title: 'Opciones Pro, duelo ciego 60 s y racha x1.5',
+            summary:
+              'En «Opciones y Reglamento» configuras cuotas por dificultad, comodín All-In, regla para contradicciones, cartas de evento sorpresa y modo duelo.',
+            howTo: 'Activa el modo duelo para desbloquear el temporizador de «Duelo ciego 60 s» con opción de ocultar/revelar tus elecciones.',
+            bullets: [
+              '3 partidas positivas seguidas activan un multiplicador x1.5 en la siguiente.',
+              'Sube de rango: Novato → Ojeador → Captador Pro → Francotirador.',
+            ],
+            targetSelector: '[data-testid="qmd-tab-opciones"]',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4500,
+          },
+          {
+            id: 'qmd-tour-historico',
+            tourId: 'que-me-dira',
+            badge: 'Nuevo',
+            title: 'Pestaña Histórico (registro de 100 anuncios)',
+            summary:
+              'Centraliza automáticamente tus partidas resueltas y añade registros manuales hasta 100 anuncios con panel superior de estadísticas en tiempo real.',
+            howTo: 'Pulsa «Histórico», despliega «Ver las 100 filas» si quieres verla entera o usa «Añadir partida».',
+            bullets: [
+              'Desplegables de Modalidad, Canal, Evento Sorpresa y Resultado Comercial.',
+              'Color verde/rojo automático en RAS Netos y nota «Qué me despistó».',
+            ],
+            targetSelector: '[data-testid="qmd-tab-historico"]',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4500,
+          },
+          {
+            id: 'qmd-tour-estadisticas',
+            tourId: 'que-me-dira',
+            badge: 'v2',
+            title: 'Estadísticas, embudo comercial y reto semanal',
+            summary:
+              'Cruza tu puntería con el resultado real de cada contacto (Sin respuesta, Conversación abierta o Visita/Captación) y consulta el Reto semanal.',
+            howTo: 'Pulsa «Estadísticas y Descargas» para ver zonas fuertes, mejor canal, notas clave y alertas de «Visto sin respuesta».',
+            bullets: [
+              'Mide tu promedio de RAS por anuncio y el ROI real de tu tiempo.',
+              'Incluye el seguimiento de los últimos 7 días y objetivo del equipo.',
+            ],
+            targetSelector: '[data-testid="qmd-tab-estadisticas"]',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'center',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4400,
+          },
+          {
+            id: 'qmd-tour-descargas',
+            tourId: 'que-me-dira',
+            badge: '',
+            title: 'Plantilla v2 descargable en Excel (.xlsx) y PDF',
+            summary:
+              'Llévate las fichas completas (Tabla A Alquiler, Tabla B Venta, Tabla C Captación, Histórico 100 y Reglamento) con fórmulas y formato condicional.',
+            howTo: 'Desde «Estadísticas y Descargas» o «Histórico» descarga el archivo Excel o genera la versión imprimible en PDF.',
+            bullets: [
+              'Alertas de contradicción y desplegables rápidos (SÍ/NO/1/X) integrados en Excel.',
+              'Perfecto para imprimir o compartir en sesiones de equipo.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'que-me-dira',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4200,
+          },
+        ],
+        '¿Qué me dirá?'
+      );
+
+    case 'guias-recursos':
+      return renumberBadges(
+        [
+          {
+            id: 'recursos-certificado',
+            tourId: 'guias-recursos',
+            badge: '',
+            title: 'Certificado de Inquilino Solvente (A+ a G)',
+            summary:
+              'Genera un perfil de solvencia claro para presentarte con ventaja ante propietarios que piden garantías antes de dar visita.',
+            howTo: 'Ábrelo desde el menú superior «Guías y más» o desde Mi cuenta → Guías y recursos.',
+            bullets: [
+              'Evalúa ingresos, estabilidad y documentación en una escala visual A+ a G.',
+              'Útil tanto en alquiler de pisos como en habitaciones.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'certificado',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4000,
+          },
+          {
+            id: 'recursos-historia',
+            tourId: 'guias-recursos',
+            badge: '',
+            title: 'Historia de… (contexto de barrio y ciudad)',
+            summary:
+              'Consulta información útil sobre la provincia, localidad, distrito o barrio antes de visitar o negociar un alquiler o compra.',
+            howTo: 'También puedes abrirlo directamente desde el botón «¿Cómo es la zona?» de cada anuncio.',
+            bullets: [
+              'Ayuda a detectar si el precio está ajustado al entorno.',
+              'Ideal para comparar barrios desconocidos antes de agendar visita.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'historia',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 3900,
+          },
+          {
+            id: 'recursos-faq-legal',
+            tourId: 'guias-recursos',
+            badge: '',
+            title: 'FAQ´S inmobiliarias (44) y Blogs (17)',
+            summary:
+              'Resuelve dudas frecuentes de contratos, fianzas, empadronamiento, arras y compraventa en España sin salir de la plataforma.',
+            howTo: 'Cambia entre la pestaña de preguntas legales y los 17 bloques/referencias de blogs.',
+            bullets: [
+              'Pensado para evitar errores habituales al firmar o entregar señales.',
+              'Acceso rápido con buscador por tema.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'faq',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4000,
+          },
+          {
+            id: 'recursos-guias-premium',
+            tourId: 'guias-recursos',
+            badge: '',
+            title: 'Guías Premium por tipo de inmueble (55)',
+            summary:
+              'Manuales prácticos organizados por operación e inmueble (habitación, piso, garaje, local, compraventa…) con pasos accionables.',
+            howTo: 'Entra desde «Guías y más → Guías Premium» para explorar las guías incluidas en tu plan.',
+            bullets: [
+              'Checklists anti-estafa, documentación, negociación y mensajes recomendados.',
+              'Complementan las ayudas contextuales dentro de cada anuncio.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'guias',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 4100,
+          },
+          {
+            id: 'recursos-faqs-app',
+            tourId: 'guias-recursos',
+            badge: '',
+            title: 'FAQS de aplicación (33)',
+            summary:
+              'Si tienes cualquier duda sobre filtros, alertas, pagos únicos, facturas o funciones de la web, aquí tienes todas las respuestas rápidas.',
+            howTo: 'Siempre disponible en Mi cuenta → FAQS de aplicacion, junto al directorio de recorridos.',
+            bullets: [
+              'También puedes volver a «Recorridos y guías de ayuda» cuando quieras repasar una pantalla.',
+            ],
+            targetSelector: 'main',
+            ensureView: 'faq-app',
+            openMobileFilters: false,
+            ensureCartOpen: false,
+            scrollAlign: 'start',
+            preferPlacement: 'bottom-bar',
+            autoPlayMs: 3900,
+          },
+        ],
+        'Guías y recursos'
       );
   }
 }
